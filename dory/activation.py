@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 
 from .graph import Graph
@@ -12,6 +13,8 @@ def _fmt_date(iso: str | None) -> str:
         return ""
     try:
         dt = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        if dt.tzinfo is not None:
+            dt = dt.astimezone()  # local calendar date: an evening write is not "tomorrow"
         return dt.strftime("%Y-%m-%d")
     except Exception:
         return ""
@@ -29,36 +32,62 @@ _STOPWORDS = frozenset({
 })
 
 
+_VERSION = re.compile(r"\b[vV]?\d+(?:\.\d+)+\b")
+
+
 def _fts_query(text: str, n: int = 10) -> str:
     """
     Extract meaningful terms from text for FTS5, joined with OR.
-    OR mode gives much better recall than FTS5's default AND.
-    Includes numeric tokens (years, day numbers) for date matching.
+
+    OR mode gives much better recall than FTS5's default AND; BM25 still ranks
+    nodes matching more terms first.  The index is stemmed (porter), so plain
+    words already match their plurals and tenses; long words also get a
+    shortened prefix so "competitor" reaches "competitive".  Version strings
+    ("v1.2.0") become phrases instead of loose digits, 1-digit numbers are
+    dropped (they match everything), and 2-letter acronyms ("DC", "AI") and
+    alphanumerics ("M1", "4b") are kept.
+
+    Returns "" when nothing searchable is left (e.g. "how do I") — the caller
+    must not fall back to the raw text.
     """
-    import re
-    # Alpha tokens (words)
-    alpha = re.findall(r"[a-zA-Z]\w*", text)
-    # Numeric tokens: extract raw digit sequences (1-4 digits) — captures years, day
-    # numbers, and ordinals like "15th" (extracts "15"). Longer numbers are ignored.
-    numeric = [m for m in re.findall(r"\d+", text) if 1 <= len(m) <= 4]
-
     seen: set[str] = set()
-    terms = []
+    terms: list[str] = []
 
-    for w in alpha:
+    for v in _VERSION.findall(text):
+        phrase = " ".join(re.findall(r"[A-Za-z]*\d+", v.lower()))
+        if phrase not in seen:
+            seen.add(phrase)
+            terms.append(f'"{phrase}"')
+    rest = _VERSION.sub(" ", text)
+
+    for w in re.findall(r"[A-Za-z]\w*|\b\d+[A-Za-z]\w*", rest):
         lo = w.lower()
-        if len(lo) >= 3 and lo not in _STOPWORDS and lo not in seen:
-            seen.add(lo)
+        if lo in _STOPWORDS or lo in seen:
+            continue
+        keep = (
+            len(lo) >= 3
+            or (len(lo) == 2 and (any(c.isdigit() for c in lo) or w.isupper()))
+        )
+        if not keep:
+            continue
+        seen.add(lo)
+        if len(lo) >= 7 and lo.isalpha():
+            terms.append(f"{lo} OR {lo[:max(5, len(lo) - 3)]}*")
+        else:
             terms.append(lo)
-            if len(terms) >= n:
-                break
+        if len(terms) >= n:
+            break
 
-    for num in numeric:
-        if num not in seen:
+    for num in re.findall(r"\b\d+\b", rest):
+        if 2 <= len(num) <= 4 and num not in seen:
             seen.add(num)
             terms.append(num)
 
-    return " OR ".join(terms) if terms else text
+    return " OR ".join(terms)
+
+
+def _whole_word_hits(terms: list[str], text: str) -> int:
+    return sum(1 for t in terms if re.search(rf"\b{re.escape(t)}", text))
 
 
 def find_seeds(query: str, graph: Graph) -> list[str]:
@@ -77,7 +106,8 @@ def find_seeds(query: str, graph: Graph) -> list[str]:
     seen: dict[str, int] = {}  # node_id → score (lower = better rank)
 
     # 1. FTS BM25 — use OR over key terms for recall (avoids AND-mode over-constraining)
-    fts_ids = store.search_fts(_fts_query(query), graph.path)
+    q = _fts_query(query)
+    fts_ids = store.search_fts(q, graph.path, active_only=True) if q else []
     for rank, nid in enumerate(fts_ids):
         node = graph._nodes.get(nid)
         if node and node.zone == ZONE_ACTIVE:
@@ -93,10 +123,13 @@ def find_seeds(query: str, graph: Graph) -> list[str]:
 
     # 3. Substring fallback for anything not caught above
     if not seen:
-        terms = query.lower().split()
-        for node in graph.all_nodes():
+        terms = [
+            t for t in re.findall(r"\w+", query.lower())
+            if t not in _STOPWORDS and (len(t) >= 3 or any(c.isdigit() for c in t))
+        ]
+        for node in graph.all_nodes() if terms else []:
             text = (node.content + " " + " ".join(node.tags)).lower()
-            hits = sum(1 for t in terms if t in text)
+            hits = _whole_word_hits(terms, text)
             if hits:
                 seen[node.id] = -hits  # negative so higher hits = lower score
 
@@ -109,11 +142,16 @@ def spread(
     depth: int = 3,
     depth_decay: float = 0.5,
     threshold: float = 0.05,
+    record: bool = True,
 ) -> dict[str, float]:
     """
     Spread activation from seed nodes outward through the graph.
     Returns {node_id: activation_level} for all nodes above threshold.
     Activation received = source_activation × edge_weight × depth_decay per hop.
+
+    record=False leaves activation counts and timestamps untouched. Retrieval
+    passes False: if reading a memory reinforced it, a stale fact that has been
+    looked up many times would outrank the correction written after it.
     """
     activation: dict[str, float] = {sid: 1.0 for sid in seed_ids}
     frontier: dict[str, float] = dict(activation)
@@ -141,6 +179,9 @@ def spread(
         frontier = next_frontier
         if not frontier:
             break
+
+    if not record:
+        return {nid: v for nid, v in activation.items() if v >= threshold}
 
     # Record activation on touched nodes and traversed edges
     now = now_iso()
@@ -301,10 +342,11 @@ def serialize(
                 tgt = graph.get_node(edge.target_id)
                 if src and tgt:
                     if edge.type == EdgeType.SUPERSEDES:
-                        date = _fmt_date(src.superseded_at or edge.created_at)
+                        date = _fmt_date(tgt.superseded_at or edge.created_at)
                         date_str = f" (updated {date})" if date else ""
+                        # SUPERSEDES points new → old.
                         edge_lines.append(
-                            f"  [KNOWLEDGE UPDATE{date_str}] Previously: {src.content} → Now: {tgt.content}"
+                            f"  [KNOWLEDGE UPDATE{date_str}] Previously: {tgt.content} → Now: {src.content}"
                         )
                     elif edge.type == EdgeType.REFINES:
                         edge_lines.append(

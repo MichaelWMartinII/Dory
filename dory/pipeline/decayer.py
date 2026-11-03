@@ -123,6 +123,11 @@ class Decayer:
             decay_score = score_node(node, self.cfg, max_act)
             stats["scored"] += 1
 
+            # A superseded node is history, not a faded memory: being looked at
+            # (or scoring well) must never make a replaced value current again.
+            if node.superseded_at and node.zone != ZONE_ACTIVE:
+                continue
+
             # Restore: if node was recently activated and is archived/expired
             if self.cfg.restore_on_activation and node.zone != ZONE_ACTIVE:
                 days = _days_since(node.last_activated)

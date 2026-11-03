@@ -1,5 +1,104 @@
 # Changelog
 
+## [1.3.0] — 2026-11-03
+
+Retrieval is now a budgeted index instead of a context dump, writes are split
+into small facts, and a four-part review of that change (retrieval, write path,
+public surface, and a copy of a real 203-node graph) found and fixed the bugs
+below before release.
+
+### Changed — retrieval
+- **`query()` returns a ranked index**: one trimmed line per fact, each ending
+  in an `#id`, capped at `budget_tokens` (default **800**; headers, footer and
+  the "Also matched" line all count). `get(ids)` returns full text and links.
+  The old sections (`## Current Values`, `[CURRENT VALUE]`, session summaries,
+  always-included preferences) are gone. **This changes the output format** —
+  `DoryMemory.query()` and REST `/query?with_ids=false` give the same index
+  without ids for prompts that have no `get` tool.
+- **Reading never reinforces.** Queries used to bump `activation_count` and
+  `last_activated` on everything they touched, so a stale fact that had been
+  looked up often outranked the correction written after it. Ranking now uses
+  how recently a fact was *written*.
+- **Conflicting results are flagged.** Among the top results, two facts that
+  look like competing values for the same thing are ordered newest first and
+  the older is marked `[may be outdated by #id]`.
+- Facts reached only through graph links rank below every direct search match,
+  and pieces of one write that were only reached by links share their best
+  sibling's line (`+N more from the same note`). A piece the search matched
+  always keeps its own line.
+- Core ("Always-known") facts are shown even when nothing matches the topic,
+  and are skipped when not written or reinforced in 180 days.
+- Search index uses the porter stemmer (existing databases are migrated on
+  open), so "mockup" finds "mockups"; long words also get a prefix term so
+  "competitor" finds "competitive". Prefix `*` terms were silently stripped
+  before — fixed. Version strings are matched as phrases ("v1.2.0" no longer
+  means "1 OR 2 OR 0"), 2-letter acronyms ("DC", "AI") are kept, 1-digit
+  numbers and all-stopword queries no longer match everything, and superseded
+  versions no longer crowd the current one out of the search limit.
+- Dates in result lines use local time (an evening write is not "tomorrow").
+
+### Changed — writing
+- **Long writes are split into small facts** instead of being silently
+  truncated at ~1,000 characters. Each fact carries its subject (the markdown
+  heading above it, or the name the text opens with), so "Models: Qwen3-14B…"
+  stays "ElwinRansom — Models: Qwen3-14B…". Fenced code stays whole, YAML
+  frontmatter is dropped, "(1) … (2) …" enumerations are not split, CJK and
+  unbroken text are split without loss, and fragments like "It went fine."
+  join the fact before them.
+- **Write-time dedup no longer swallows corrections.** A fact worded like an
+  existing one but with a different number, date or polarity is stored as a
+  correction and supersedes the old fact (not for events, and never between
+  pieces of the same write). MCP `dory_observe` reports it as "Corrected".
+- `update(id, text)` supersedes a fact; an already-superseded id is followed to
+  its current version (no forked history); empty text is rejected; long text is
+  split. New MCP `dory_update` / `dory_get`, CLI `dory get` / `dory update` /
+  `dory query --budget --no-ids`, REST `/get` / `/update` / `budget_tokens`.
+- `dory tidy [--apply]` re-splits old long memories; `dory tidy --undo`
+  reverses it. Tidy keeps no hidden copy of the original text.
+
+### Fixed — consolidation
+- **Consolidation archived facts that were not corrections.** Pieces of one
+  write (a table's rows, a list's items) were superseding each other — a 4-row
+  card table came out as 1 row. Siblings linked by `PART_OF` are now never
+  compared, shared "Heading — " prefixes are ignored, facts with different
+  leading labels ("v0.7.0: …" / "v0.8-MCP: …") are different subjects, and
+  events are only retired by an explicit negation ("run 17" does not correct
+  "run 16").
+- **The decayer restored superseded facts** that had been read recently,
+  making replaced values current again. A superseded fact now stays history.
+- `PART_OF`, `SUPERSEDES` and `REFINES` edges no longer decay or get pruned
+  (they used to vanish after ~33 idle days).
+- Core memory is capped (5% of active facts, 5–25). It had grown to 46% of a
+  real graph.
+- Merging duplicates now carries `source_obs_ids` to the survivor.
+
+### Fixed — erasure
+- `forget` erases every fact split from the same write (`--only-matching` /
+  `include_parts=False` to opt out). Forgetting a person used to leave their
+  address and phone number behind as orphan facts.
+- Erasure matches and audits text in node metadata. A tidied node's
+  `original_content` used to survive `forget` while `verify()` reported the
+  erasure as holding.
+- The Observer no longer resets `source_obs_ids` when the write path hands it
+  back an existing node, which left raw turns behind after `forget`.
+
+### Fixed — other
+- A long-lived second process saving a stale copy of the graph could
+  un-archive a superseded fact. Save now keeps a newer `superseded_at`.
+  (Stop other writers before `dory tidy --apply`; a stale copy can still write
+  long originals back.)
+- The legacy `activation.serialize` labelled supersessions backwards.
+
+### Measured
+A private benchmark (not published: its questions come from a personal
+memory folder) against a 47-file Claude Code memory folder,
+consolidated before scoring, default budget 800: tuning set 31/32, held-out
+13/14, held-out #2 9/12 at ~785 tokens per question, versus markdown's index
+at ~3,400 tokens per session (1/12 on held-out #2 from the index alone, 12/12
+if the agent always opens the right file). New corrections section: the
+current value is listed first in 5/6. **LongMemEval has not been re-run on
+the 1.3 format.**
+
 ## [1.2.1] — 2026-09-18
 
 ### Fixed

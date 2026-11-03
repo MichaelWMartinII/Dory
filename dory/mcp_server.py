@@ -38,50 +38,76 @@ except Exception:
 mcp = FastMCP(
     "Dory Memory",
     instructions=(
-        "Dory is a persistent memory graph for AI agents. "
-        "Use dory_query at the start of a session to load relevant context. "
-        "Use dory_observe during a session to store new facts, preferences, or decisions. "
-        "Use dory_consolidate at the end of a session to decay old memories and resolve conflicts."
+        "Dory is persistent memory for AI agents. "
+        "dory_query(topic) returns a short ranked index of relevant memories, one line each with an #id; "
+        "call it at the start of a session and when the topic changes. "
+        "dory_get(ids) opens the full text of any line. "
+        "dory_observe stores one short fact per call (a sentence, not a summary). "
+        "When a stored fact is wrong or out of date, dory_update(id, corrected) replaces it. "
+        "dory_consolidate at the end of a session decays stale memories and merges duplicates."
     ),
 )
 
 
 @mcp.tool()
-def dory_query(topic: str, reference_date: str = "") -> str:
+def dory_query(topic: str, reference_date: str = "", budget_tokens: int = session.DEFAULT_BUDGET_TOKENS) -> str:
     """
-    Query the Dory memory graph using spreading activation.
+    Recall memories relevant to a topic.
 
-    Returns relevant memories and relationships for the given topic.
-    Call this at the start of a session or when switching to a new topic.
-
-    Retrieved memories are contextual hints ranked by relevance and recency.
-    Use your judgment about which memories apply to the current question —
-    not every retrieved memory needs to be referenced in your response.
+    Returns a ranked index: one trimmed line per memory, most relevant first,
+    each ending in an #id. A line may end "(+N more from the same note: #a #b)"
+    — those are the other facts written together with it. Stops at
+    budget_tokens (default 800, minimum 200), and stops early once results
+    stop being relevant. "## Always-known" lines are core memories shown for
+    every topic. Use dory_get with an id for the full text and its links.
 
     Args:
-        topic: Natural language description of what you want to recall.
-        reference_date: Optional ISO date (YYYY-MM-DD) to use as "today" for
-            duration calculations (e.g. "how long have I worked at X"). Pass the
-            question date here when answering temporal questions.
+        topic: What you want to recall, in plain words.
+        reference_date: Optional ISO date (YYYY-MM-DD) to treat as "today" for
+            duration hints like "how long have I worked at X".
+        budget_tokens: Upper bound on the size of the result. Raise it for
+            broad questions that need many facts (e.g. counting across sessions).
     """
     graph = _graph()
-    result = session.query(topic, graph, reference_date=reference_date)
-    graph.save()
-    return result
+    # Reading does not change the graph, so nothing is saved: a save here could
+    # also overwrite a newer write made by another process.
+    return session.query(topic, graph, reference_date=reference_date, budget_tokens=budget_tokens)
+
+
+@mcp.tool()
+def dory_get(ids: str) -> str:
+    """
+    Open memories by id: full text, dates, and what each one links to.
+
+    Args:
+        ids: One or more ids from dory_query results, separated by commas or
+             spaces (the leading # is optional).
+
+    Each result's header shows its zone: "active", or "archived" with the date
+    it was superseded — an archived memory is history, not the current value.
+    """
+    graph = _graph()
+    return session.get([i for i in ids.replace(",", " ").split() if i], graph)
 
 
 @mcp.tool()
 def dory_observe(content: str, node_type: str = "CONCEPT") -> str:
     """
-    Store a new memory in the Dory graph.
+    Store a memory worth keeping across sessions.
 
-    Use this when you learn something worth remembering across sessions:
-    user preferences, project decisions, key facts, or important context.
+    Write ONE fact per call, as a short standalone sentence that will make
+    sense months later without this conversation — e.g. "Sam's cabin
+    property tax (~$1,200/yr) is paid by his sister." Prefer several small calls over
+    one paragraph. Longer content is split into separate facts automatically,
+    and a fact Dory already holds is reinforced rather than duplicated.
+    To correct an existing memory, use dory_update instead.
 
     Args:
-        content: The memory to store, as a natural language statement.
-        node_type: Memory category — one of ENTITY, CONCEPT, EVENT, PREFERENCE, BELIEF.
-                   Defaults to CONCEPT.
+        content: The fact to store.
+        node_type: ENTITY (a person, project, thing), CONCEPT (a fact),
+                   EVENT (something that happened, include the date),
+                   PREFERENCE (how the user likes things), BELIEF, or
+                   PROCEDURE (how to do something). Defaults to CONCEPT.
     """
     try:
         ntype = NodeType(node_type.upper())
@@ -90,9 +116,44 @@ def dory_observe(content: str, node_type: str = "CONCEPT") -> str:
         return f"Invalid node_type '{node_type}'. Valid values: {valid}"
 
     graph = _graph()
-    node_id = session.observe(content, ntype, graph)
+    report: dict = {}
+    ids = session.observe_many(content, ntype, graph, report=report)
     graph.save()
-    return f"Stored [{ntype.value}]: {content}  (id: {node_id})"
+    known = list(dict.fromkeys(report.get("reinforced", [])))
+    new = [i for i in dict.fromkeys(ids) if i not in known]
+    replaced = report.get("replaced", {})
+    parts = []
+    if new:
+        parts.append(f"Stored {len(new)} [{ntype.value}] fact{'s' if len(new) > 1 else ''}: " + ", ".join(f"#{i}" for i in new))
+    if replaced:
+        parts.append("Corrected (old version archived): " + ", ".join(f"#{old} → #{nid}" for nid, old in replaced.items()))
+    if known:
+        parts.append("Already known, reinforced: " + ", ".join(f"#{i}" for i in known))
+    return "; ".join(parts) or "Nothing stored (empty content)."
+
+
+@mcp.tool()
+def dory_update(id: str, content: str) -> str:
+    """
+    Correct a memory. The new text replaces the old one in every future
+    query; the old version is archived (not deleted) as history.
+
+    If the id was already superseded, the correction is applied to its
+    current version.
+
+    Args:
+        id: The #id of the memory to correct, from dory_query.
+        content: The corrected fact, written in full.
+    """
+    graph = _graph()
+    try:
+        new_id = session.update(id, content, graph)
+    except KeyError as e:
+        return f"Not updated: {e.args[0]}"
+    except ValueError as e:
+        return f"Not updated: {e}"
+    graph.save()
+    return f"Updated: #{id.lstrip('#')} → #{new_id}"
 
 
 @mcp.tool()

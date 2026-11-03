@@ -66,9 +66,12 @@ mem.observe("User is migrating the auth system from JWT to OAuth2", node_type="E
 mem.observe("User prefers async Python over synchronous frameworks", node_type="PREFERENCE")
 mem.observe("The migration deadline is end of Q2", node_type="EVENT")
 
-# Query — returns context to inject into your LLM prompt
-context = mem.query("auth migration deadline")
+# Query — returns a short ranked list (one line per fact) to inject into your LLM prompt
+context = mem.query("auth migration deadline")               # budget_tokens=800 by default
 print(context)
+
+# A correction: same wording, new value → the old fact is archived as history
+mem.observe("The migration deadline is end of Q3", node_type="EVENT")
 
 # End of session: consolidate, decay, promote core memories
 mem.consolidate()  # flush() is a kept alias
@@ -85,8 +88,11 @@ Or from the command line:
 dory visualize                    # local-only fallback view, no remote JS
 dory visualize --remote-assets    # full interactive D3 view
 dory show               # print stats + core memories
-dory query "topic"      # spreading activation from the terminal
+dory query "topic"      # ranked index, one line per fact with an #id (--budget, --no-ids)
+dory get <id> [<id>…]   # full text and links of those facts
+dory update <id> "corrected fact"   # replace a fact; the old one is archived as history
 dory explain <node_id>  # provenance chain: what superseded it, what it supersedes
+dory tidy [--apply]     # split long memories written before 1.3 into small facts (--undo reverses)
 ```
 
 **With auto-extraction** (Dory extracts memories from conversation turns automatically):
@@ -126,7 +132,13 @@ which dory-mcp   # note this path — you'll need it below
 
 The `--db` path defaults to `~/.dory/engram.db` if omitted. You can also set `DORY_DB_PATH` as an environment variable. **Use the same path across all tools** so they share one memory graph.
 
-Five tools are exposed: `dory_query`, `dory_observe`, `dory_consolidate`, `dory_visualize`, `dory_stats`.
+Seven tools are exposed: `dory_query`, `dory_get`, `dory_observe`, `dory_update`, `dory_consolidate`, `dory_visualize`, `dory_stats`.
+
+`dory_query` returns a ranked index — one trimmed line per fact, each ending in an `#id`, capped at
+`budget_tokens` (default 800). The agent opens what it needs with `dory_get(ids)` and corrects a stale
+fact with `dory_update(id, text)`. Facts that look like competing values for the same thing are flagged
+`[may be outdated by #id]`, newest first. Reading never reinforces a memory, so a fact that has been
+looked up a hundred times cannot outrank the correction written after it.
 
 **Claude Code** — registers globally across all projects:
 ```bash
@@ -433,6 +445,12 @@ The raw-turn surface is the one that is easy to miss and the one that matters
 most. Deleting a node while leaving the turn that produced it means the text is
 still on disk in plaintext.
 
+Since 1.3 a long write is stored as several small facts linked by `PART_OF`.
+`forget` erases the whole write when any fact in it matches — forgetting "Jane
+Doe" must not leave "Her phone number is …" behind. Pass `--only-matching` to
+erase just the matching facts. Text kept in node metadata is matched and
+audited too.
+
 ```bash
 dory forget "chicago"          # preview — shows what would go, changes nothing
 dory forget "chicago" --yes    # erase permanently
@@ -555,6 +573,11 @@ Q4 · Semantic Path — "How does the local-first preference connect to the mode
 | v0.7 | Haiku | Claude Code (MCP) | 500 | 84.2% |
 | v0.8 | Sonnet | Claude Code (MCP) | 500 | 84.2% |
 | **v1.0** | **Opus 4.8** | **Opus 4.8** | **500** | **84.8%** |
+
+These scores were measured with the pre-1.3 retrieval format. 1.3 replaced it
+with the budgeted index and **has not been re-run on LongMemEval**; treat the
+table as history until it is. 1.3 was measured against a markdown memory folder
+instead (a private benchmark; see the 1.3.0 CHANGELOG entry).
 
 Category breakdown for v1.0 (Opus 4.8 extract + answer, Haiku judge):
 

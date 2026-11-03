@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from .graph import Graph
-from .schema import now_iso, ZONE_ACTIVE
+from .schema import now_iso, ZONE_ACTIVE, STRUCTURAL_EDGE_TYPES
 
 
 def _percentile_salience(graph: Graph, pct: float) -> float | None:
@@ -37,6 +37,8 @@ def decay(graph: Graph) -> None:
     """Decay all edge weights proportional to time since last activation."""
     now = now_iso()
     for edge in graph.all_edges():
+        if edge.type in STRUCTURAL_EDGE_TYPES:
+            continue
         days = _days_since(edge.last_activated)
         edge.weight = max(0.0, edge.weight - edge.decay_rate * days)
         edge.last_activated = now  # reset so next decay only subtracts the delta since now
@@ -44,24 +46,48 @@ def decay(graph: Graph) -> None:
 
 def prune(graph: Graph, min_weight: float = 0.05) -> int:
     """Remove edges that have decayed below the minimum weight."""
-    to_remove = [eid for eid, e in graph._edges.items() if e.weight < min_weight]
+    to_remove = [
+        eid for eid, e in graph._edges.items()
+        if e.weight < min_weight and e.type not in STRUCTURAL_EDGE_TYPES
+    ]
     for eid in to_remove:
         graph.remove_edge(eid)
     return len(to_remove)
 
 
+CORE_MIN, CORE_MAX, CORE_SHARE = 5, 25, 0.05
+
+
+def core_capacity(graph: Graph) -> int:
+    """How many core memories a graph of this size gets.
+
+    A percentile rule alone always promotes the top 20%, so the "always known"
+    set grew with the graph (90 of 195 nodes on a real graph) and stopped
+    meaning anything. Core is now a small fixed-size set.
+    """
+    active = sum(1 for n in graph.all_nodes() if n.zone == ZONE_ACTIVE)
+    return max(CORE_MIN, min(CORE_MAX, round(active * CORE_SHARE)))
+
+
+def _top_ids(graph: Graph, k: int) -> set[str]:
+    ranked = sorted(
+        (n for n in graph.all_nodes() if n.zone == ZONE_ACTIVE),
+        key=lambda n: -n.salience,
+    )
+    return {n.id for n in ranked[:k]}
+
+
 def promote_core(graph: Graph, threshold: float = 0.65) -> list[str]:
     """Flag high-salience nodes as core memories.
 
-    Uses the 80th-percentile salience as the promotion threshold when the graph
-    has enough nodes, falling back to the static threshold for small graphs.
-    The top 20% of active nodes are always candidates for core status, regardless
-    of how the absolute salience distribution shifts as the graph ages.
+    A node must clear the salience bar (the 80th percentile on graphs with
+    enough nodes, else ``threshold``) and rank inside the core capacity.
     """
     effective = _percentile_salience(graph, 80) or threshold
+    top = _top_ids(graph, core_capacity(graph))
     promoted = []
     for node in graph.all_nodes():
-        if not node.is_core and node.salience >= effective:
+        if not node.is_core and node.salience >= effective and node.id in top:
             node.is_core = True
             promoted.append(node.id)
     return promoted
@@ -70,14 +96,17 @@ def promote_core(graph: Graph, threshold: float = 0.65) -> list[str]:
 def demote_core(graph: Graph, threshold: float = 0.25) -> list[str]:
     """Remove core flag from nodes whose salience has fallen.
 
-    Uses the 25th-percentile salience as the demotion threshold when the graph
-    has enough nodes, so roughly the bottom quarter can lose core status after
-    consolidation, regardless of absolute salience scale.
+    A core node is demoted when its salience drops below the 25th percentile
+    (or ``threshold`` on small graphs), when it falls outside twice the core
+    capacity, or when it is no longer active.
     """
     effective = _percentile_salience(graph, 25) or threshold
+    keep = _top_ids(graph, 2 * core_capacity(graph))
     demoted = []
-    for node in graph.all_nodes():
-        if node.is_core and node.salience < effective:
+    for node in graph.all_nodes(zone=None):
+        if node.is_core and (
+            node.salience < effective or node.id not in keep or node.zone != ZONE_ACTIVE
+        ):
             node.is_core = False
             demoted.append(node.id)
     return demoted

@@ -27,6 +27,7 @@ Usage:
     print(stats)
 """
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -154,9 +155,75 @@ def _is_contradiction(a: str, b: str) -> bool:
     return _polarity_differs(a, b) or _is_substitution(a, b)
 
 
+# "v0.7.0: Haiku extract…" / "v0.8-MCP: Sonnet extract…" or
+# "Best local coding: …" / "Best local reasoning: …" — a leading label names
+# the subject, and two different labels are two different subjects.
+_LABEL = re.compile(r"^\s*\**([^:\n]{1,40}?)\**:\s")
+# "Heading — fact": the prefix observe() carries onto split facts.
+_PREFIX = re.compile(r"^([^—\n]{1,60}) — ")
+
+
+def _strip_shared_prefix(a: str, b: str) -> tuple[str, str]:
+    """Drop a "Heading — " prefix both texts share; it says where a fact was
+    filed, not what it says, and would make every sibling look alike."""
+    ma, mb = _PREFIX.match(a), _PREFIX.match(b)
+    if ma and mb and ma.group(1).strip().lower() == mb.group(1).strip().lower():
+        return a[ma.end():], b[mb.end():]
+    return a, b
+
+
+def _labels_differ(a: str, b: str) -> bool:
+    la, lb = _LABEL.match(a), _LABEL.match(b)
+    return bool(la and lb and la.group(1).strip().lower() != lb.group(1).strip().lower())
+
+
+def _only_numbers_differ(a: str, b: str) -> bool:
+    """Every word one text has and the other lacks is a number."""
+    sa, sb = _significant_words(a), _significant_words(b)
+    diff = (sa - sb) | (sb - sa)
+    return bool(diff) and all(re.fullmatch(r"[$#v~]?[\d.,%]+[a-z]{0,2}", w) for w in diff)
+
+
+def _write_groups(graph: Graph) -> dict[str, str]:
+    """node id → the id of the write it was split from (via PART_OF)."""
+    groups: dict[str, str] = {}
+    for edge in graph.all_edges():
+        if edge.type == EdgeType.PART_OF:
+            groups[edge.source_id] = edge.target_id
+            groups.setdefault(edge.target_id, edge.target_id)
+    return groups
+
+
 # ---------------------------------------------------------------------------
 # Reflector
 # ---------------------------------------------------------------------------
+
+_EPISODIC = {NodeType.EVENT, NodeType.SESSION, NodeType.SESSION_SUMMARY}
+
+
+def likely_conflict(a: Node, b: Node, groups: dict[str, str] | None = None,
+                    min_sim: float = 0.45, min_containment: float = 0.7) -> bool:
+    """Do two active facts look like competing values for the same thing?
+
+    Used at query time to flag the older of two conflicting facts before
+    consolidation has had a chance to supersede it.
+    """
+    if a.type != b.type:
+        return False
+    groups = groups or {}
+    ga, gb = groups.get(a.id, a.id), groups.get(b.id, b.id)
+    if ga == gb:
+        return False
+    ta, tb = _strip_shared_prefix(a.content, b.content)
+    if _labels_differ(ta, tb) or not _shared_subject(ta, tb):
+        return False
+    polarity = _polarity_differs(ta, tb)
+    if a.type in _EPISODIC and not polarity:
+        return False
+    if not (polarity or _is_substitution(ta, tb)):
+        return False
+    return _jaccard(ta, tb) >= min_sim or _containment(ta, tb) >= min_containment
+
 
 class Reflector:
     """
@@ -283,16 +350,31 @@ class Reflector:
             self.graph.all_nodes(zone=ZONE_ACTIVE),
             key=lambda n: n.created_at,
         )
+        groups = _write_groups(self.graph)
         candidates: list[tuple[Node, Node]] = []
         for i, a in enumerate(nodes):
             for b in nodes[i + 1:]:
                 if a.type != b.type:
                     continue
-                if not _shared_subject(a.content, b.content):
+                # Pieces of one write are siblings — a table's rows, a list's
+                # items — never corrections of each other.
+                ga, gb = groups.get(a.id), groups.get(b.id)
+                if ga is not None and ga == gb:
+                    continue
+                ta, tb = _strip_shared_prefix(a.content, b.content)
+                if _labels_differ(ta, tb):
+                    continue
+                if not _shared_subject(ta, tb):
                     continue
 
-                sim = _jaccard(a.content, b.content)
-                contradicts = _is_contradiction(a.content, b.content)
+                sim = _jaccard(ta, tb)
+                polarity = _polarity_differs(ta, tb)
+                contradicts = polarity or _is_substitution(ta, tb)
+
+                # Events are things that happened; "run 17" does not correct
+                # "run 16". Only an explicit negation retires an event.
+                if a.type in _EPISODIC and not polarity:
+                    continue
 
                 # A contradiction supersedes at any similarity above the floor,
                 # including above dup_threshold — that band is where a rename
@@ -309,7 +391,7 @@ class Reflector:
                 # A detailed correction of a terse fact scores near zero on
                 # Jaccard purely because of the length gap; containment sees it.
                 if (contradicts
-                        and _containment(a.content, b.content) >= self.containment_threshold):
+                        and _containment(ta, tb) >= self.containment_threshold):
                     candidates.append((a, b))
 
         return candidates
@@ -337,7 +419,15 @@ class Reflector:
             # Keep the higher-salience node; archive the other
             keep, drop = (a, b) if a.salience >= b.salience else (b, a)
 
-            # Transfer activation count to winner
+            # Transfer activation count and provenance to winner. Erasure
+            # finds raw turns through source_obs_ids; dropping them here
+            # would leave the loser's source text behind after a forget.
+            for key in ("source_obs_ids", "sessions_seen"):
+                merged_vals = sorted(set(keep.metadata.get(key) or []) | set(drop.metadata.get(key) or []))
+                if merged_vals:
+                    keep.metadata[key] = merged_vals
+            if keep.metadata.get("sessions_seen"):
+                keep.distinct_sessions = len(keep.metadata["sessions_seen"])
             keep.activation_count += drop.activation_count
             keep.last_activated = max(keep.last_activated, drop.last_activated)
 

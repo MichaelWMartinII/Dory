@@ -30,8 +30,52 @@ from dory.schema import NodeType, EdgeType
 from dory import session
 
 
+def cmd_tidy(args, graph: Graph) -> None:
+    if args.undo:
+        stats = session.untidy(graph, apply=args.apply)
+        if args.apply:
+            graph.save()
+        verb = "Rejoined" if args.apply else "Dry run: would rejoin"
+        print(f"{verb} {stats['nodes_rejoined']} memories ({stats['pieces_removed']} pieces).")
+        return
+    stats = session.tidy(graph, apply=args.apply)
+    if args.apply:
+        graph.save()
+        print(f"Split {stats['nodes_split']} long memories into {stats['facts_created']} additional facts.")
+        print("Undo with: dory tidy --undo --apply")
+        print("Stop any other process using this .db (MCP server, Elwin) before applying —")
+        print("a process holding the old graph in memory can write the long originals back.")
+    else:
+        print(f"Dry run: {stats['nodes_split']} long memories would be split, "
+              f"creating {stats['facts_created']} additional facts.")
+        for nid, chars, n in stats["examples"]:
+            print(f"  #{nid}: {chars} chars → {n} facts")
+        print("Run again with --apply to do it. Back up the .db file first.")
+
+
+def cmd_get(args, graph: Graph) -> None:
+    print(session.get([i for i in " ".join(args.ids).replace(",", " ").split() if i], graph))
+
+
+def cmd_update(args, graph: Graph) -> None:
+    try:
+        new_id = session.update(args.node_id, " ".join(args.content), graph)
+    except KeyError as e:
+        print(f"Not updated: {e.args[0]}")
+        sys.exit(1)
+    except ValueError as e:
+        print(f"Not updated: {e}")
+        sys.exit(1)
+    graph.save()
+    print(f"Updated: #{args.node_id.lstrip('#')} → #{new_id}")
+
+
 def cmd_query(args, graph: Graph) -> None:
-    result = session.query(" ".join(args.topic), graph)
+    result = session.query(
+        " ".join(args.topic), graph,
+        budget_tokens=args.budget, with_ids=not args.no_ids,
+        reference_date=args.reference_date,
+    )
     if args.json:
         print(json.dumps({
             "ok": True,
@@ -42,7 +86,6 @@ def cmd_query(args, graph: Graph) -> None:
         }))
     else:
         print(result)
-    graph.save()
 
 
 def cmd_observe(args, graph: Graph) -> None:
@@ -482,7 +525,10 @@ def cmd_forget(args, graph: Graph) -> None:
         print("An empty query would match every stored memory.")
         sys.exit(2)
 
-    p = erasure.plan(graph, query, node_ids=node_ids, cascade_derived=args.cascade)
+    p = erasure.plan(
+        graph, query, node_ids=node_ids, cascade_derived=args.cascade,
+        include_parts=not args.only_matching,
+    )
 
     if args.json and not args.yes:
         print(json.dumps({"plan": p.counts(), "node_ids": p.node_ids}, indent=2))
@@ -598,6 +644,19 @@ def main() -> None:
     p_query = sub.add_parser("query", help="Spread activation and return context")
     p_query.add_argument("topic", nargs="+", help="Topic or query terms")
     p_query.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    p_query.add_argument("--budget", type=int, default=session.DEFAULT_BUDGET_TOKENS,
+                         help=f"Max result size in tokens (default {session.DEFAULT_BUDGET_TOKENS})")
+    p_query.add_argument("--no-ids", action="store_true", help="Omit #ids (for pasting into a prompt)")
+    p_query.add_argument("--reference-date", default="", help="ISO date to treat as today for duration hints")
+
+    # get
+    p_get = sub.add_parser("get", help="Full text and links of memories by id")
+    p_get.add_argument("ids", nargs="+", help="Node ids from a query (leading # optional)")
+
+    # update
+    p_upd = sub.add_parser("update", help="Correct a memory; the old version is archived as history")
+    p_upd.add_argument("node_id", help="Id of the memory to correct")
+    p_upd.add_argument("content", nargs="+", help="The corrected fact, in full")
 
     # observe
     p_obs = sub.add_parser("observe", help="Add a new observation node")
@@ -637,6 +696,11 @@ def main() -> None:
     p_serve = sub.add_parser("serve", help="Start the Dory REST API server (for browser extension and HTTP clients)")
     p_serve.add_argument("--port", type=int, default=7341, help="Port to listen on (default: 7341)")
     p_serve.add_argument("--host", default="127.0.0.1", help="Host to bind (default: 127.0.0.1)")
+
+    # tidy
+    p_tidy = sub.add_parser("tidy", help="Re-split long memories into small facts (dry run unless --apply)")
+    p_tidy.add_argument("--apply", action="store_true", help="Actually rewrite the graph")
+    p_tidy.add_argument("--undo", action="store_true", help="Rejoin pieces a previous tidy split off")
 
     # consolidate
     p_cons = sub.add_parser("consolidate", help="Run end-of-session consolidation")
@@ -696,6 +760,10 @@ def main() -> None:
         help="Also erase nodes derived from the erased raw turns, even if their own text does not match",
     )
     p_forget.add_argument(
+        "--only-matching", action="store_true",
+        help="Erase only facts that match, not the other facts split from the same note",
+    )
+    p_forget.add_argument(
         "--yes", action="store_true",
         help="Actually erase. Without this the command only previews.",
     )
@@ -734,6 +802,8 @@ def main() -> None:
 
     dispatch = {
         "query": cmd_query,
+        "get": cmd_get,
+        "update": cmd_update,
         "observe": cmd_observe,
         "link": cmd_link,
         "list": cmd_list,
@@ -741,6 +811,7 @@ def main() -> None:
         "explain": cmd_explain,
         "visualize": cmd_visualize,
         "consolidate": cmd_consolidate,
+        "tidy": cmd_tidy,
         "review-session": cmd_review_session,
         "forget": cmd_forget,
         "receipts": cmd_receipts,

@@ -62,7 +62,7 @@ from pathlib import Path
 
 from . import store
 from .graph import Graph
-from .schema import new_id, now_iso
+from .schema import EdgeType, new_id, now_iso
 
 # First link in the hash chain. Any chain whose first receipt does not point
 # here has had its head removed.
@@ -159,16 +159,59 @@ class ErasurePlan:
         return "\n".join(lines)
 
 
+_META_ID_KEYS = {"source_obs_ids", "sessions_seen", "tidy_of", "tidy_seq", "tidy_prefix"}
+_META_HASH_MIN = 40   # shorter metadata values ("strong", "2026-11-02") are not content
+
+
+def _meta_strings(value, key: str = "") -> list[str]:
+    """Every text value stored in a node's metadata, ids excluded.
+
+    Metadata can hold text — an older tidy kept a node's original content in
+    metadata["original_content"]. Matching only node.content would erase the
+    node while that copy stayed on disk.
+    """
+    if key in _META_ID_KEYS:
+        return []
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [x for k, v in value.items() for x in _meta_strings(v, k)]
+    if isinstance(value, (list, tuple)):
+        return [x for v in value for x in _meta_strings(v, key)]
+    return []
+
+
+def node_texts(node) -> list[str]:
+    """The node's content plus any metadata text long enough to be content."""
+    return [node.content] + [
+        t for t in _meta_strings(node.metadata or {}) if len(t) >= _META_HASH_MIN
+    ]
+
+
+def _part_of_siblings(graph: Graph, node_ids: set[str]) -> set[str]:
+    """Every fact split from the same write as any of node_ids (PART_OF star)."""
+    anchors: set[str] = set()
+    parent: dict[str, str] = {}
+    for e in graph.all_edges():
+        if e.type == EdgeType.PART_OF:
+            parent[e.source_id] = e.target_id
+    for nid in node_ids:
+        anchors.add(parent.get(nid, nid))
+    return {nid for nid, anchor in parent.items() if anchor in anchors} | (anchors & set(graph._nodes))
+
+
 def _match_nodes(graph: Graph, terms: list[str]) -> list:
     """
-    Substring-AND match across content and tags, over every zone.
+    Substring-AND match across content, tags and metadata text, over every zone.
 
     graph.find_nodes() defaults to the active zone. Erasure must reach archived
     and expired nodes too — those are exactly the ones a user assumes are gone.
     """
     hits = []
     for node in graph.all_nodes(zone=None):
-        text = (node.content + " " + " ".join(node.tags)).lower()
+        text = " ".join(
+            [node.content, " ".join(node.tags)] + _meta_strings(node.metadata or {})
+        ).lower()
         if all(t in text for t in terms):
             hits.append(node)
     return hits
@@ -179,6 +222,7 @@ def plan(
     query: str,
     node_ids: list[str] | None = None,
     cascade_derived: bool = False,
+    include_parts: bool = True,
 ) -> ErasurePlan:
     """
     Compute what would be erased, without erasing anything.
@@ -193,6 +237,11 @@ def plan(
         Off by default: those nodes are abstractions that may legitimately no
         longer contain the erased content, and removing them silently deletes
         more than the user asked for.
+    include_parts
+        Also erase the other facts split from the same write (linked by
+        PART_OF). On by default: one write used to be one node and was erased
+        whole. Forgetting "Jane Doe" must not leave "Her phone number is …"
+        behind as an orphan. Pass False to erase only the matching facts.
     """
     terms = [t for t in (query or "").lower().split() if t]
     mode = "node_ids" if node_ids else "query"
@@ -206,9 +255,14 @@ def plan(
             return p  # refuse to match everything on an empty query
         matched = _match_nodes(graph, terms)
 
+    if include_parts and matched:
+        wanted = _part_of_siblings(graph, {n.id for n in matched})
+        known = {n.id for n in matched}
+        matched += [graph.get_node(i) for i in sorted(wanted - known) if graph.get_node(i)]
+
     for node in matched:
         p.node_ids.append(node.id)
-        p.node_contents.append(node.content)
+        p.node_contents.extend(node_texts(node))
 
     # --- edges incident to erased nodes ---
     erased_nodes = set(p.node_ids)
@@ -258,7 +312,7 @@ def plan(
             sources = set(node.metadata.get("source_obs_ids") or [])
             if sources & erased_obs:
                 p.node_ids.append(node.id)
-                p.node_contents.append(node.content)
+                p.node_contents.extend(node_texts(node))
                 erased_nodes.add(node.id)
         # Recompute incident edges now that the node set has grown.
         p.edge_ids = [

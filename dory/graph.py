@@ -5,7 +5,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .schema import Node, Edge, NodeType, EdgeType, now_iso, new_id, ZONE_ACTIVE
+from .schema import Node, Edge, NodeType, EdgeType, now_iso, new_id, ZONE_ACTIVE, STRUCTURAL_EDGE_TYPES
 from . import store
 
 
@@ -110,8 +110,10 @@ class Graph:
         target_id: str,
         type: EdgeType,
         weight: float = 0.8,
-        decay_rate: float = 0.02,
+        decay_rate: float | None = None,
     ) -> Edge:
+        if decay_rate is None:
+            decay_rate = 0.0 if type in STRUCTURAL_EDGE_TYPES else 0.02
         with self._lock:
             # Reinforce if this typed edge already exists between these nodes
             for edge in self._edges.values():

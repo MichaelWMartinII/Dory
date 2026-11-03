@@ -43,6 +43,12 @@ class EdgeType(str, Enum):
     SUPPORTS_FACT = "SUPPORTS_FACT"          # summary → semantic node it grounds
 
 
+# Edges that record structure or history rather than association. They never
+# decay or get pruned: losing a PART_OF edge orphans a fact from its subject
+# (and from erasure of that subject), and losing SUPERSEDES loses the history.
+STRUCTURAL_EDGE_TYPES = frozenset({EdgeType.PART_OF, EdgeType.SUPERSEDES, EdgeType.REFINES})
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 

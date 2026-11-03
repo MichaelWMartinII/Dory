@@ -527,43 +527,37 @@ class Observer:
             # Avoid duplicating very similar content (simple dedup)
             existing = self._find_similar(content)
             if existing:
-                # Reinforce by updating last_activated
-                existing.activation_count += 1
-                existing.last_activated = now_iso()
-                # Increment occurrence count — each reinforcement is a new instance
-                existing.metadata["occurrence_count"] = existing.metadata.get("occurrence_count", 1) + 1
-                # Update amount if a newer value is provided
-                new_amount = (nd.get("amount") or "").strip()
-                if new_amount:
-                    existing.metadata["amount"] = new_amount
-                # Track session diversity: increment distinct_sessions only if this
-                # session hasn't already contributed to this node.
-                sessions_seen: list = existing.metadata.get("sessions_seen") or []
-                if self.session_id not in sessions_seen:
-                    sessions_seen = list(sessions_seen) + [self.session_id]
-                    existing.metadata["sessions_seen"] = sessions_seen
-                    existing.distinct_sessions = len(sessions_seen)
-                # A reinforced node now derives from these turns too — every one
-                # of them has to be erasable along with it.
-                if source_obs_ids:
-                    prior: list = existing.metadata.get("source_obs_ids") or []
-                    existing.metadata["source_obs_ids"] = sorted(
-                        set(prior) | set(source_obs_ids)
-                    )
+                self._merge_into(existing, nd, source_obs_ids, reinforce=True)
                 content_to_id[content] = existing.id
                 self._stats["nodes_written"] += 1
                 continue
 
-            node_id = _session.observe(content, node_type, self.graph, tags=tags)
+            # session.observe_many has its own (stricter-normalised) dedup and
+            # may split long content, so it can hand back nodes that already
+            # existed. Those must be merged into — resetting their provenance
+            # as if new would lose the source turns erasure needs to find.
+            before = set(self.graph._nodes)
+            ids = _session.observe_many(content, node_type, self.graph, tags=tags)
+            if not ids:
+                continue
+            node_id = ids[0]
             content_to_id[content] = node_id
             self._stats["nodes_written"] += 1
+            for other_id in dict.fromkeys(ids):
+                if other_id in before:
+                    other = self.graph.get_node(other_id)
+                    if other is not None:
+                        self._merge_into(other, nd, source_obs_ids, reinforce=False)
+            if node_id in before:
+                continue
+            fresh_ids = [i for i in dict.fromkeys(ids) if i not in before]
 
             # Supersession: if the LLM identified this as an update to a prior value,
             # find the old node and create a SUPERSEDES edge + archive it.
             supersedes_hint = (nd.get("supersedes_hint") or "").strip()
             if supersedes_hint and len(supersedes_hint) >= 8:
                 old_node = self._find_similar(supersedes_hint, threshold=0.40)
-                if old_node and old_node.id != node_id and old_node.zone == "active":
+                if old_node and old_node.id not in fresh_ids and old_node.zone == "active":
                     from ..schema import ZONE_ARCHIVED, now_iso as _now_iso
                     old_node.zone = ZONE_ARCHIVED
                     old_node.superseded_at = _now_iso()
@@ -576,8 +570,9 @@ class Observer:
             # WORKING nodes are always seeded at 2 — they must clear the salience
             # floor (0.1) immediately since they're relevant by definition in-session,
             # but they decay faster than reinforced nodes if never seen again.
-            node = self.graph.get_node(node_id)
-            if node is not None:
+            for node in (self.graph.get_node(i) for i in fresh_ids):
+                if node is None:
+                    continue
                 if node_type == "WORKING":
                     node.activation_count = 2
                 elif confidence >= 0.95:
@@ -616,7 +611,7 @@ class Observer:
             #   valid; add a REFINES edge without archiving.
             if not supersedes_hint:
                 implicit_old = self._find_similar(content, threshold=0.45)
-                if implicit_old and implicit_old.id != node_id and implicit_old.zone == "active":
+                if implicit_old and implicit_old.id not in fresh_ids and implicit_old.zone == "active":
                     old_val = _extract_numeric_value(implicit_old.content)
                     new_val = _extract_numeric_value(content)
                     if (old_val is not None and new_val is not None
@@ -646,6 +641,30 @@ class Observer:
 
             weight = float(ed.get("weight", 0.8))
             self.graph.add_edge(src_id, tgt_id, edge_type, weight=weight)
+
+    def _merge_into(self, existing, nd: dict, source_obs_ids: list[str], reinforce: bool) -> None:
+        """Record that ``existing`` was seen again: counts, sessions, provenance."""
+        if reinforce:
+            existing.activation_count += 1
+            existing.last_activated = now_iso()
+        # Increment occurrence count — each reinforcement is a new instance
+        existing.metadata["occurrence_count"] = existing.metadata.get("occurrence_count", 1) + 1
+        # Update amount if a newer value is provided
+        new_amount = (nd.get("amount") or "").strip()
+        if new_amount:
+            existing.metadata["amount"] = new_amount
+        # Track session diversity: increment distinct_sessions only if this
+        # session hasn't already contributed to this node.
+        sessions_seen: list = existing.metadata.get("sessions_seen") or []
+        if self.session_id not in sessions_seen:
+            sessions_seen = list(sessions_seen) + [self.session_id]
+            existing.metadata["sessions_seen"] = sessions_seen
+            existing.distinct_sessions = len(sessions_seen)
+        # A reinforced node now derives from these turns too — every one
+        # of them has to be erasable along with it.
+        if source_obs_ids:
+            prior: list = existing.metadata.get("source_obs_ids") or []
+            existing.metadata["source_obs_ids"] = sorted(set(prior) | set(source_obs_ids))
 
     def _infer_implicit_preferences(self, extracted_nodes: list[dict]) -> list[dict]:
         """

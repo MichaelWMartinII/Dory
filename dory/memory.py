@@ -97,12 +97,24 @@ class DoryMemory:
     # Retrieval
     # ------------------------------------------------------------------
 
-    def query(self, topic: str) -> str:
+    def query(
+        self,
+        topic: str,
+        budget_tokens: int = _session.DEFAULT_BUDGET_TOKENS,
+        with_ids: bool = False,
+        reference_date: str = "",
+    ) -> str:
         """
         Query for context relevant to a topic.
         Returns a formatted string ready to inject into a system prompt.
+
+        Ids are off by default: a prompt built from this has no dory_get tool
+        to expand them. Pass with_ids=True when the caller can call get().
         """
-        return _session.query(topic, self._graph)
+        return _session.query(
+            topic, self._graph, reference_date=reference_date,
+            budget_tokens=budget_tokens, with_ids=with_ids,
+        )
 
     def build_context(self, query: str = "") -> PrefixResult:
         """

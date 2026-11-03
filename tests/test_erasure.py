@@ -400,7 +400,7 @@ def test_erased_terms_leave_fts_shadow_tables(graph, db_path):
     store.save() clears nodes_fts with DELETE, which leaves the terms in FTS5's
     shadow segment blobs. Erasure has to drop the index, not just empty it.
     """
-    secret = "zzqqxxtermmarker"
+    secret = "zzqqxxq7"  # porter leaves a token with a digit unstemmed
     graph.add_node(NodeType.EVENT, f"contains {secret} inside")
     graph.save()
 

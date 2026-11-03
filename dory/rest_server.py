@@ -63,6 +63,10 @@ def create_app() -> FastAPI:
         content: str
         node_type: str = "CONCEPT"
 
+    class UpdateRequest(BaseModel):
+        id: str
+        content: str
+
     class IngestRequest(BaseModel):
         user_turn: str
         assistant_turn: str = ""
@@ -81,10 +85,14 @@ def create_app() -> FastAPI:
     def query(
         topic: str = Query(..., description="Natural language query topic"),
         reference_date: str = Query("", description="ISO date for duration hints"),
+        budget_tokens: int = Query(session.DEFAULT_BUDGET_TOKENS, description="Upper bound on result size"),
+        with_ids: bool = Query(True, description="Include #ids (expand them with /get)"),
     ):
         graph = _graph()
-        context = session.query(topic, graph, reference_date=reference_date)
-        graph.save()
+        context = session.query(
+            topic, graph, reference_date=reference_date,
+            budget_tokens=budget_tokens, with_ids=with_ids,
+        )
         node_count = len([n for n in graph.all_nodes() if n.zone == "active"])
         return {"context": context, "node_count": node_count}
 
@@ -99,9 +107,34 @@ def create_app() -> FastAPI:
                 detail=f"Invalid node_type '{req.node_type}'. Valid: {valid}",
             )
         graph = _graph()
-        node_id = session.observe(req.content, ntype, graph)
+        report: dict = {}
+        ids = session.observe_many(req.content, ntype, graph, report=report)
         graph.save()
-        return {"id": node_id, "node_type": ntype.value, "content": req.content}
+        return {
+            "id": ids[0] if ids else "",
+            "ids": ids,
+            "reinforced": report.get("reinforced", []),
+            "replaced": report.get("replaced", {}),
+            "node_type": ntype.value,
+            "content": req.content,
+        }
+
+    @app.get("/get")
+    def get(ids: str = Query(..., description="Comma- or space-separated node ids")):
+        graph = _graph()
+        return {"text": session.get([i for i in ids.replace(",", " ").split() if i], graph)}
+
+    @app.post("/update")
+    def update(req: UpdateRequest):
+        graph = _graph()
+        try:
+            new_id = session.update(req.id, req.content, graph)
+        except KeyError as e:
+            raise HTTPException(status_code=404, detail=e.args[0])
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        graph.save()
+        return {"old_id": req.id.lstrip("#"), "id": new_id}
 
     @app.post("/ingest")
     def ingest(req: IngestRequest):

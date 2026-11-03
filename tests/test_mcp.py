@@ -24,7 +24,7 @@ def test_dory_stats_returns_string(mcp_db):
 def test_dory_observe_stores_node(mcp_db):
     from dory.mcp_server import dory_observe, dory_stats
 
-    result = dory_observe("Michael prefers local-first AI", "PREFERENCE")
+    result = dory_observe("Sam prefers local-first AI", "PREFERENCE")
     assert "Stored" in result
     assert "PREFERENCE" in result
 
@@ -50,7 +50,7 @@ def test_dory_observe_invalid_type_returns_error(mcp_db):
 def test_dory_query_returns_string(mcp_db):
     from dory.mcp_server import dory_observe, dory_query
 
-    dory_observe("Michael uses Python for all projects", "CONCEPT")
+    dory_observe("Sam uses Python for all projects", "CONCEPT")
     result = dory_query("Python development")
     assert isinstance(result, str)
 
@@ -89,3 +89,44 @@ def test_dory_observe_multiple_nodes_accumulate(mcp_db):
 
     stats = dory_stats()
     assert "Nodes: 5" in stats
+
+
+def test_dory_query_get_update_roundtrip(mcp_db):
+    from dory.mcp_server import dory_observe, dory_query, dory_get, dory_update
+    import re
+
+    dory_observe("Sam's dog is named Biscuit and she is a mixed breed", "ENTITY")
+    out = dory_query("dog name")
+    nid = re.search(r"#([0-9a-f]{8})", out).group(1)
+    assert "Biscuit" in dory_get(nid)
+    res = dory_update(nid, "Sam's dog is named Biscuit and she is a beagle mix")
+    assert res.startswith("Updated:")
+    new_id = res.split("#")[-1]
+    assert "archived" in dory_get(nid)
+    assert f"#{new_id}" in dory_query("dog name")
+
+
+def test_dory_update_bad_input(mcp_db):
+    from dory.mcp_server import dory_observe, dory_update
+    import re
+
+    assert dory_update("nope", "x") == "Not updated: no memory with id nope"
+    nid = re.search(r"#([0-9a-f]{8})", dory_observe("A fact to correct later")).group(1)
+    assert dory_update(nid, "  ").startswith("Not updated:")
+
+
+def test_dory_query_budget(mcp_db):
+    from dory.mcp_server import dory_observe, dory_query
+
+    for i in range(60):
+        dory_observe(f"Fact {i} about the budget card number {i}")
+    assert len(dory_query("budget card", budget_tokens=200)) <= 200 * 4
+
+
+def test_dory_observe_reports_correction(mcp_db):
+    from dory.mcp_server import dory_observe
+
+    base = ("Revolving card debt on the payoff plan was {} on 2026-10-22, ordered Northwind then "
+            "Bluebird then Juniper at about 900 dollars per month until it is cleared")
+    dory_observe(base.format("$18,420"))
+    assert "Corrected" in dory_observe(base.format("$19,055"))

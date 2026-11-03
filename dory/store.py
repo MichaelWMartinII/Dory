@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 from pathlib import Path
@@ -45,7 +46,8 @@ CREATE TABLE IF NOT EXISTS edges (
 CREATE VIRTUAL TABLE IF NOT EXISTS nodes_fts USING fts5(
     id UNINDEXED,
     content,
-    tags
+    tags,
+    tokenize='porter unicode61'
 );
 
 CREATE TABLE IF NOT EXISTS observations (
@@ -110,6 +112,31 @@ def _migrate(conn: sqlite3.Connection) -> None:
             pass  # column already exists, or table not created yet
 
 
+_FTS_DDL = "CREATE VIRTUAL TABLE nodes_fts USING fts5(id UNINDEXED, content, tags, tokenize='porter unicode61')"
+
+
+def _rebuild_fts(conn: sqlite3.Connection) -> None:
+    """Drop and recreate the search index from the nodes table."""
+    conn.execute("DROP TABLE IF EXISTS nodes_fts")
+    conn.execute(_FTS_DDL)
+    for row in conn.execute("SELECT id, content, tags FROM nodes").fetchall():
+        raw_tags = row["tags"] or "[]"
+        tags_list = raw_tags if isinstance(raw_tags, list) else json.loads(raw_tags)
+        conn.execute(
+            "INSERT INTO nodes_fts (id, content, tags) VALUES (?,?,?)",
+            (row["id"], row["content"], " ".join(tags_list)),
+        )
+    conn.commit()
+
+
+def _migrate_fts(conn: sqlite3.Connection) -> None:
+    """Indexes created before 1.3 have no stemmer; rebuild them with one so
+    "mockup" finds "mockups" and "released" finds "release"."""
+    row = conn.execute("SELECT sql FROM sqlite_master WHERE name='nodes_fts'").fetchone()
+    if row and "porter" not in (row[0] or ""):
+        _rebuild_fts(conn)
+
+
 def _connect(path: Path) -> sqlite3.Connection:
     """
     Return a SQLite connection for this thread and db path.
@@ -137,6 +164,7 @@ def _connect(path: Path) -> sqlite3.Connection:
         conn.execute("PRAGMA secure_delete=ON")
         conn.executescript(_SCHEMA)
         _migrate(conn)
+        _migrate_fts(conn)
         cache[key] = conn
 
     return cache[key]
@@ -203,8 +231,10 @@ def save(data: dict, path: Path = DEFAULT_GRAPH_PATH) -> None:
                 salience=excluded.salience,
                 is_core=excluded.is_core,
                 tags=excluded.tags,
-                zone=excluded.zone,
-                superseded_at=excluded.superseded_at,
+                zone=CASE
+                    WHEN nodes.superseded_at IS NOT NULL AND excluded.superseded_at IS NULL
+                    THEN nodes.zone ELSE excluded.zone END,
+                superseded_at=COALESCE(excluded.superseded_at, nodes.superseded_at),
                 metadata=excluded.metadata,
                 distinct_sessions=excluded.distinct_sessions
             """,
@@ -256,19 +286,66 @@ def save(data: dict, path: Path = DEFAULT_GRAPH_PATH) -> None:
     conn.commit()
 
 
-def search_fts(query: str, path: Path = DEFAULT_GRAPH_PATH, limit: int = 20) -> list[str]:
-    """BM25 full-text search. Returns node IDs ranked by relevance."""
-    import re
-    # Strip FTS5 operators/special chars that cause OperationalError
-    safe_query = re.sub(r'["\(\)\*\:\^]', " ", query).strip()
+_FTS_SPECIAL = re.compile(r'["()*:^{}+]')
+_FTS_TOKEN = re.compile(r'"[^"]*"|\S+')
+
+
+def _safe_fts(query: str) -> str:
+    """
+    Neutralise FTS5 syntax in a query while keeping what the query builder
+    meant: balanced "phrases", trailing-* prefix terms and OR/AND/NOT.
+    Anything else that FTS5 would parse as an operator becomes a space.
+    """
+    out = []
+    for tok in _FTS_TOKEN.findall(query):
+        if tok.startswith('"') and tok.endswith('"') and len(tok) > 2:
+            inner = " ".join(_FTS_SPECIAL.sub(" ", tok[1:-1]).split())
+            if inner:
+                out.append(f'"{inner}"')
+        elif tok in ("OR", "AND", "NOT"):
+            out.append(tok)
+        else:
+            prefix = tok.endswith("*") and len(tok) > 1 and re.match(r"\w", tok[-2])
+            word = " ".join(_FTS_SPECIAL.sub(" ", tok).split())
+            if word:
+                out.append(word + ("*" if prefix and " " not in word else ""))
+    # Drop dangling operators left behind by removed tokens.
+    while out and out[0] in ("OR", "AND", "NOT"):
+        out.pop(0)
+    while out and out[-1] in ("OR", "AND", "NOT"):
+        out.pop()
+    cleaned = []
+    for tok in out:
+        if tok in ("OR", "AND", "NOT") and cleaned and cleaned[-1] in ("OR", "AND", "NOT"):
+            continue
+        cleaned.append(tok)
+    return " ".join(cleaned)
+
+
+def search_fts(
+    query: str,
+    path: Path = DEFAULT_GRAPH_PATH,
+    limit: int = 20,
+    active_only: bool = False,
+) -> list[str]:
+    """BM25 full-text search. Returns node IDs ranked by relevance.
+
+    active_only skips archived and expired nodes inside the query, so a fact
+    that has been superseded many times cannot crowd its current value out of
+    the result limit.
+    """
+    safe_query = _safe_fts(query)
     if not safe_query:
         return []
     conn = _connect(path)
+    sql = (
+        "SELECT f.id FROM nodes_fts f JOIN nodes n ON n.id = f.id "
+        "WHERE nodes_fts MATCH ? AND n.zone = 'active' ORDER BY f.rank LIMIT ?"
+        if active_only else
+        "SELECT id FROM nodes_fts WHERE nodes_fts MATCH ? ORDER BY rank LIMIT ?"
+    )
     try:
-        rows = conn.execute(
-            "SELECT id FROM nodes_fts WHERE nodes_fts MATCH ? ORDER BY rank LIMIT ?",
-            (safe_query, limit),
-        ).fetchall()
+        rows = conn.execute(sql, (safe_query, limit)).fetchall()
         return [r["id"] for r in rows]
     except sqlite3.OperationalError:
         # Last-resort fallback: strip to plain words only
@@ -276,10 +353,7 @@ def search_fts(query: str, path: Path = DEFAULT_GRAPH_PATH, limit: int = 20) -> 
         if not plain:
             return []
         try:
-            rows = conn.execute(
-                "SELECT id FROM nodes_fts WHERE nodes_fts MATCH ? ORDER BY rank LIMIT ?",
-                (plain, limit),
-            ).fetchall()
+            rows = conn.execute(sql, (plain, limit)).fetchall()
             return [r["id"] for r in rows]
         except sqlite3.OperationalError:
             return []
@@ -461,20 +535,7 @@ def purge_fts_index(path: Path = DEFAULT_GRAPH_PATH) -> None:
     content is therefore still recoverable from the index. Dropping the virtual
     table discards those segments outright.
     """
-    conn = _connect(path)
-    conn.execute("DROP TABLE IF EXISTS nodes_fts")
-    conn.execute(
-        "CREATE VIRTUAL TABLE nodes_fts USING fts5(id UNINDEXED, content, tags)"
-    )
-    rows = conn.execute("SELECT id, content, tags FROM nodes").fetchall()
-    for row in rows:
-        raw_tags = row["tags"] or "[]"
-        tags_list = raw_tags if isinstance(raw_tags, list) else json.loads(raw_tags)
-        conn.execute(
-            "INSERT INTO nodes_fts (id, content, tags) VALUES (?,?,?)",
-            (row["id"], row["content"], " ".join(tags_list)),
-        )
-    conn.commit()
+    _rebuild_fts(_connect(path))
 
 
 def purge_free_pages(path: Path = DEFAULT_GRAPH_PATH) -> None:
@@ -572,6 +633,7 @@ def all_content_for_audit(path: Path = DEFAULT_GRAPH_PATH) -> list[str]:
     verify_erasure() hashes each of these and checks none matches a hash
     recorded in a receipt. If one does, the erasure did not hold.
     """
+    from .erasure import _meta_strings, _META_HASH_MIN
     conn = _connect(path)
     out: list[str] = []
     for table, col in (
@@ -582,4 +644,11 @@ def all_content_for_audit(path: Path = DEFAULT_GRAPH_PATH) -> list[str]:
         for row in conn.execute(f"SELECT {col} FROM {table}").fetchall():
             if row[0]:
                 out.append(row[0])
+    # Text kept in node metadata is stored content too.
+    for (raw,) in conn.execute("SELECT metadata FROM nodes").fetchall():
+        try:
+            meta = json.loads(raw or "{}")
+        except ValueError:
+            continue
+        out.extend(t for t in _meta_strings(meta) if len(t) >= _META_HASH_MIN)
     return out
