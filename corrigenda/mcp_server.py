@@ -159,22 +159,22 @@ def memory_consolidate() -> str:
     return "\n".join(lines)
 
 
-def memory_visualize(include_archived: bool = False) -> str:
+def memory_visualize(include_archived: bool = True) -> str:
     """
-    Generate a knowledge graph visualization and open it in a browser.
+    Open the user's memory as an interactive map in their browser.
 
-    Creates a self-contained HTML file showing all memory nodes, their types,
-    salience scores, edges, and relationships. Loads D3.js from d3js.org for
-    the interactive force-directed graph.
+    Writes one self-contained HTML file with every fact and the links between
+    them. The user can search it, and move a date slider to see what was known
+    then. Nothing is loaded from or sent to the web.
 
     Args:
-        include_archived: If True, also show archived (decayed) nodes in addition
-                          to active ones. Defaults to False.
+        include_archived: Also show facts that were replaced or have gone quiet.
+                          Defaults to True.
     """
     from .schema import ZONE_ARCHIVED
     zones = ["active", ZONE_ARCHIVED] if include_archived else ["active"]
     graph = _graph()
-    output_path = open_visualization(graph, zones=zones, open_browser=True, allow_remote_js=True)
+    output_path = open_visualization(graph, zones=zones, open_browser=True)
     node_count = len([n for n in graph.all_nodes(zone=None) if n.zone in zones])
     return f"Opened visualization with {node_count} nodes → {output_path}"
 

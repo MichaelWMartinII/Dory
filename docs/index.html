@@ -9,7 +9,7 @@
 :root{color-scheme:dark;--ink:#f1f0ec;--dim:#a9a8a3;--line:#3a3a38;--pen:#ff8a75;--fog:#c5cdd3;--stone:#14181b;--g:max(20px,5vw)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#000;color:var(--ink);font:19px/1.55 "STIX Two Text",Georgia,serif;overflow-x:clip}
-h1,h2,h3,p,ul{margin:0;font-weight:400}
+h1,h2,h3,p,ul{margin:0;font-weight:400}p,dd{text-wrap:pretty}
 h1{font-size:clamp(38px,4.4vw,64px);line-height:1.06;letter-spacing:-.015em;text-wrap:balance}
 h2{font-size:clamp(30px,3.6vw,48px);line-height:1.12;text-wrap:balance}
 h3{font-size:23px;line-height:1.3}
@@ -64,6 +64,9 @@ button:hover{text-decoration:underline;text-underline-offset:5px;text-decoration
 .new .f,.new .web path{transition:none}
 
 section{padding-block:clamp(64px,9vw,128px);border-top:1px solid var(--line)}
+.graph{padding-block:clamp(44px,5vw,72px)}.graph .top{display:grid;grid-template-columns:1fr 1fr;gap:20px 88px;align-items:end;margin-bottom:30px}
+.also{display:grid;grid-template-columns:1fr 1fr;gap:0 88px;margin:48px 0 0}
+.also div{border-top:1px solid var(--line);padding-block:24px 34px}.also dt{font-size:25px;line-height:1.3}.also dd{margin:8px 0 0;color:#d5d3cd;max-width:32em}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:40px 88px;margin-top:48px}
 .pick ul{list-style:none;margin:16px 0 0;padding:0}.pick li{padding-block:14px;border-top:1px solid var(--line)}
 .morning,footer{background:var(--fog);color:var(--stone)}.morning{border:0;padding-bottom:64px}
@@ -82,12 +85,12 @@ footer .in>:first-child{margin-right:auto}footer a{min-height:44px;display:flex;
 .stage{min-height:clamp(380px,72vw,520px);width:100%;max-width:640px}
 .big{font-size:clamp(26px,8.5vw,60px);top:24%}
 .run{left:12%;top:52%}.mail{left:22%;top:75%}.wifi{left:0;top:0;font-size:18px}.noon{left:0;top:94%;font-size:18px}
-.pick{grid-template-columns:minmax(0,1fr)}.cmd{grid-template-columns:minmax(0,1fr)}
+.pick,.also,.graph .top{grid-template-columns:minmax(0,1fr)}.cmd{grid-template-columns:minmax(0,1fr)}
 }
-@media(max-width:480px){nav{gap:4px 20px}nav .name{gap:10px}nav svg{flex:none;width:32px}}
+@media(max-width:480px){nav a.wide{display:none}nav{gap:4px 20px}nav .name{gap:10px}nav svg{flex:none;width:32px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<header class="in"><nav><a class="name" href="#top"><svg viewBox="0 0 38 26" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 13H37" stroke="#f1f0ec"/><path d="M13 23L19 14.5L25 23" stroke="#ff8a75"/></svg>Corrigenda</a><a href="#install">Install</a><a href="https://github.com/MichaelWMartinII/Dory">GitHub</a></nav></header>
+<header class="in"><nav><a class="name" href="#top"><svg viewBox="0 0 38 26" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 13H37" stroke="#f1f0ec"/><path d="M13 23L19 14.5L25 23" stroke="#ff8a75"/></svg>Corrigenda</a><a class="wide" href="#graph">Try it</a><a href="#install">Install</a><a href="https://github.com/MichaelWMartinII/Dory">GitHub</a></nav></header>
 <main id="top">
 <div class="in show">
 <div class="tell">
@@ -105,11 +108,24 @@ footer .in>:first-child{margin-right:auto}footer a{min-height:44px;display:flex;
 <p class="f noon">The team eats lunch at noon</p>
 </div>
 </div>
+<section class="graph" id="graph"><div class="in"><div class="top"><h2>Ask one thing. It follows the links to the rest.</h2>
+<p>This is six months of a made-up memory: a job, a family, some tomatoes. Ask where Dad could go hiking, and it finds a trail that never mentions Dad or hiking. Drag the date back to see what it knew then.</p></div>
+<div id="map"><noscript>The map needs JavaScript.</noscript></div></div></section>
+<section><div class="in"><h2>It looks after itself, too.</h2><dl class="also">
+<div><dt>It keeps answers short.</dt><dd>Your AI gets the few facts that matter, best first, instead of a pile of old notes.</dd></div>
+<div><dt>All your tools share it.</dt><dd>Claude Code, Codex and Cursor can all use the same memory. A browser extension shows it beside Claude, ChatGPT, Gemini and Perplexity.</dd></div>
+<div><dt>Old facts go quiet.</dt><dd>Ones that haven’t come up in a long while can drop out of answers. They’re kept, not deleted, and you can still see them on the map.</dd></div>
+<div><dt>It can pick up facts by itself.</dt><dd>Turn it on, and a model of your choice pulls facts out of your conversations. That model can run on your own computer.</dd></div>
+<div><dt>It remembers how, as well as what.</dt><dd>People, events, preferences, opinions and step-by-step instructions each have their own kind.</dd></div>
+<div><dt>You can see all of it.</dt><dd>One command opens your own memory in the map above. It works offline, and nothing is sent anywhere.</dd></div>
+</dl></div></section>
 <section><div class="in"><h2>You might only need a notes file.</h2><div class="pick"><div><h3>Stay with notes if</h3><ul><li>You have a few hundred facts or fewer</li><li>You like tidying them by hand</li><li>Your AI usually opens the right file</li></ul></div><div><h3>Use Corrigenda if</h3><ul><li>Facts change, and old versions keep coming back</li><li>Several AI tools should share one memory</li><li>You want to erase something and check that it’s gone</li></ul></div></div></div></section>
 <section class="morning" id="install"><div class="in"><h2>Add it to the AI tools you already use.</h2><p>Your memories stay in one file on your computer. There’s no account to make, and it’s free.</p><div class="tabs" id="tabs" role="group" aria-label="Choose your tool"></div><div class="cmd"><pre id="code"></pre><button id="copy">Copy</button></div></div></section>
 </main>
 <footer><div class="in"><span>Open source, Apache 2.0. Formerly Dory.</span><a href="https://github.com/MichaelWMartinII/Dory#readme">Full guide</a><a href="https://michaelwmartinjr.com/">Made by Michael Martin</a></div></footer>
+<script src="graph-view.js"></script><script src="demo-data.js"></script>
 <script>{
+corrigendaGraph(document.getElementById('map'),DEMO,{questions:DEMO_QUESTIONS,intro:true});
 const $=i=>document.getElementById(i),stage=$('stage'),steps=[...$('steps').children],play=$('play');
 const say=[
 [['You','The launch is on June 12. Ana is running it, and she prefers email to calls.'],['What happens','Each fact is saved, and related facts are joined up.']],

@@ -72,7 +72,7 @@ Add to the tool's MCP server config (usually a JSON file):
 | `memory_observe` | Store a durable fact, preference, or decision |
 | `memory_consolidate` | Decay, dedup, promote core memories — call at session end |
 | `memory_stats` | Node/edge counts and core memory list |
-| `memory_visualize` | Open the D3 graph in a browser |
+| `memory_visualize` | Open the memory as a map in a browser |
 
 ## Recommended agent contract
 

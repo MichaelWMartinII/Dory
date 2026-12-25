@@ -81,17 +81,14 @@ mem.observe("The migration deadline is end of Q3", node_type="EVENT")
 # End of session: consolidate, decay, promote core memories
 mem.consolidate()  # flush() is a kept alias
 
-# See your graph in the browser
+# See your memory as a map in the browser
 mem.visualize()
-# Or explicitly opt into the remote D3 interactive view
-mem.visualize(allow_remote_js=True)
 ```
 
 Or from the command line:
 
 ```bash
-corrigenda visualize                    # local-only fallback view, no remote JS
-corrigenda visualize --remote-assets    # full interactive D3 view
+corrigenda visualize          # open your memory as a map in the browser
 corrigenda show               # print stats + core memories
 corrigenda query "topic"      # ranked index, one line per fact with an #id (--budget, --no-ids)
 corrigenda get <id> [<id>…]   # full text and links of those facts
@@ -222,18 +219,19 @@ Saving memories from your chats is off until you turn it on in the extension's o
 
 ---
 
-## Visualization
+## See your memory
 
-**[Live graph visualization →](https://michaelwmartinii.github.io/Dory/demo.html)**
+```bash
+corrigenda visualize
+```
 
-![Corrigenda memory graph demo](https://raw.githubusercontent.com/MichaelWMartinII/Dory/main/docs/demo.gif)
+This opens your memory as a map in the browser. Ask it a question and watch which facts it finds and how it reached them, or drag the date back to see what it knew then. Corrected facts stay on the map, crossed out.
 
-The hosted demo uses the fully interactive D3 view.
+**[Try it with a made-up memory →](https://michaelwmartinii.github.io/Dory/demo.html)**
 
-Locally, generated visualizations now default to a local-only fallback page that
-shows the full node and edge data without loading remote JavaScript. If you want
-the old interactive graph locally, opt in with `allow_remote_js=True` or
-`corrigenda visualize --remote-assets`.
+![The Corrigenda map: facts joined by lines, with old versions crossed out](https://raw.githubusercontent.com/MichaelWMartinII/Dory/main/docs/graph.png)
+
+The map is a single HTML file. It works offline and loads nothing from the web.
 
 ---
 
@@ -377,7 +375,7 @@ corrigenda/
 ├── consolidation.py  ← edge decay, strengthen, prune, promote/demote core
 ├── session.py        ← session-level helpers: query, observe, write_turn, end_session
 ├── memory.py         ← Memory — high-level API (sync + async)
-├── visualize.py      ← D3.js interactive graph visualization
+├── visualize.py      ← interactive map of the memory (with graph_view.js)
 ├── mcp_server.py     ← MCP tools (memory_query, memory_observe, memory_consolidate, …)
 ├── rest_server.py    ← FastAPI REST server (corrigenda serve, localhost:7341)
 ├── values.py         ← tells a changed value from a different fact

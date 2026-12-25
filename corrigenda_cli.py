@@ -315,9 +315,7 @@ def cmd_explain(args, graph: Graph) -> None:
 def cmd_visualize(args, graph: Graph) -> None:
     from corrigenda.visualize import open_visualization
     from corrigenda.schema import ZONE_ARCHIVED, ZONE_EXPIRED
-    zones = ["active"]
-    if args.archived:
-        zones.append(ZONE_ARCHIVED)
+    zones = ["active", ZONE_ARCHIVED]
     if args.expired:
         zones.append(ZONE_EXPIRED)
     output_path = open_visualization(
@@ -325,7 +323,6 @@ def cmd_visualize(args, graph: Graph) -> None:
         output_path=args.output,
         zones=zones,
         open_browser=not args.no_open,
-        allow_remote_js=args.remote_assets,
     )
     print(f"Visualization saved to: {output_path}")
 
@@ -694,12 +691,12 @@ def main() -> None:
     p_explain.add_argument("node_id", help="Node ID or content substring to look up")
 
     # visualize
-    p_viz = sub.add_parser("visualize", help="Open an interactive graph visualization in the browser")
+    p_viz = sub.add_parser("visualize", help="Open your memory as an interactive map in the browser")
     p_viz.add_argument("--output", type=lambda p: Path(p), default=None, help="Save HTML to this path instead of a temp file")
-    p_viz.add_argument("--archived", action="store_true", help="Include archived nodes")
+    p_viz.add_argument("--archived", action="store_true", help=argparse.SUPPRESS)  # always included now
     p_viz.add_argument("--expired",  action="store_true", help="Include expired nodes")
     p_viz.add_argument("--no-open",  action="store_true", help="Save the file but don't open the browser")
-    p_viz.add_argument("--remote-assets", action="store_true", help="Allow remote D3.js for the fully interactive graph view")
+    p_viz.add_argument("--remote-assets", action="store_true", help=argparse.SUPPRESS)  # no longer needed
 
     # serve
     p_serve = sub.add_parser("serve", help="Start the Corrigenda REST API server (for browser extension and HTTP clients)")

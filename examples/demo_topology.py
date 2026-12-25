@@ -445,11 +445,8 @@ print("  They require directed, typed edges between persistent nodes.\n")
 
 from corrigenda import visualize
 
-out = Path(__file__).parent.parent / "docs" / "demo.html"
-out.parent.mkdir(parents=True, exist_ok=True)
 path = visualize.open_visualization(
     g,
-    output_path=out,
     zones=[ZONE_ACTIVE, ZONE_ARCHIVED],
     open_browser=True,
 )

@@ -245,7 +245,7 @@ class Memory:
         allow_remote_js: bool = False,
     ) -> "Path":
         """
-        Open an interactive D3.js visualization of the current memory graph.
+        Open the memory as an interactive map in the browser.
 
         Parameters
         ----------
@@ -254,8 +254,7 @@ class Memory:
         open_browser : bool
             Open the file in the default browser immediately (default True).
         allow_remote_js : bool
-            If True, load remote D3.js and enable the full interactive graph.
-            Default False generates a local-only fallback view with node/edge data.
+            Kept for old callers. The map no longer loads anything from the web.
 
         Returns the path to the generated HTML file.
         """
@@ -264,7 +263,6 @@ class Memory:
             self._graph,
             output_path=output_path,
             open_browser=open_browser,
-            allow_remote_js=allow_remote_js,
         )
 
     def close(self) -> None:

@@ -21,6 +21,14 @@ Corrigenda was called Dory until version 2.0. Entries below that keep the old na
 - The browser extension's panel shortcut has a new name inside the browser, so
   set it again if you had changed it.
 
+### Changed
+- **The graph view is new.** Facts are shown as sentences, you can ask it any
+  question and see how each answer was reached, and a date slider shows what was
+  known on any day. Corrected facts are included, crossed out.
+- It is one file that works offline. It used to need D3 from the web, and showed
+  a plain list without it. `--remote-assets`, `--archived` and `allow_remote_js`
+  are accepted but no longer do anything.
+
 ### Fixed
 - `Memory()` ignored the database path setting and always used the default
   file, while the command line and servers used the setting.

@@ -369,8 +369,8 @@ It exposes:
 `review-session` is specialized for Claude Code transcripts and runs them back
 through `Observer`.
 
-`visualize` now defaults to a local-only HTML fallback view. Remote D3.js is an
-explicit opt-in for the fully interactive graph.
+`visualize` writes one HTML file that holds the data and the view, and loads
+nothing from the web.
 
 ### MCP Server
 

@@ -50,3 +50,6 @@ include = ["corrigenda*"]
 
 [tool.setuptools]
 py-modules = ["corrigenda_cli", "corrigenda_mcp"]
+
+[tool.setuptools.package-data]
+corrigenda = ["graph_view.js"]
