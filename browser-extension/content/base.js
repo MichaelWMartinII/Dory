@@ -77,11 +77,17 @@
     });
   }
 
+  function serverError(r) {
+    return r.error === "unauthorized"
+      ? "⚠ Add your access key in the Dory extension options"
+      : "⚠ Dory offline — run: dory serve";
+  }
+
   async function checkServer() {
     setStatus("Connecting…");
     const r = await msg("DORY_HEALTH");
     if (r.error) {
-      setStatus("⚠ Dory offline — run: dory serve", "error");
+      setStatus(serverError(r), "error");
     } else {
       setStatus(`v${r.version} · ${r.node_count ?? "?"} nodes`, "ok");
       queryDory("");
@@ -92,7 +98,7 @@
     setStatus("Loading memories…");
     const r = await msg("DORY_QUERY", { topic: topic || document.title });
     if (r.error) {
-      setStatus("⚠ Dory offline — run: dory serve", "error");
+      setStatus(serverError(r), "error");
       return;
     }
     setStatus(`${r.node_count} active nodes`, "ok");
@@ -106,7 +112,7 @@
     setStatus("Storing…");
     const r = await msg("DORY_OBSERVE", { content, nodeType });
     if (r.error) {
-      setStatus("⚠ Store failed", "error");
+      setStatus(r.error === "unauthorized" ? serverError(r) : "⚠ Store failed", "error");
     } else {
       setStatus(`Stored: ${r.id}`, "ok");
       document.getElementById("dory-observe-input").value = "";

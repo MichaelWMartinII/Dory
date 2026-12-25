@@ -192,8 +192,17 @@ Run Dory as a local HTTP server and use it from any browser-based AI chat:
 pip install 'dory-memory[serve]'
 dory serve                  # starts on http://127.0.0.1:7341
 dory serve --port 8080      # custom port
-dory serve --db ~/my.db     # custom database
+dory --graph ~/my.db serve  # custom database
 ```
+
+Every endpoint except `/health` needs an access key. The first start creates one in
+`~/.dory/serve.key`, readable only by you. Set `DORY_SERVE_KEY` to use your own instead.
+
+```bash
+curl -H "Authorization: Bearer $(cat ~/.dory/serve.key)" "http://127.0.0.1:7341/query?topic=payments"
+```
+
+The connection isn't encrypted, so keep the default `127.0.0.1` address unless you put HTTPS in front of it.
 
 Endpoints: `GET /health` · `GET /query?topic=...` · `POST /observe` · `POST /ingest` · `GET /stats` · `GET /nodes`
 
@@ -201,7 +210,8 @@ Endpoints: `GET /health` · `GET /query?topic=...` · `POST /observe` · `POST /
 
 1. Start `dory serve`
 2. In Chrome: `chrome://extensions` → "Load unpacked" → select `Dory/browser-extension/`
-3. Open any supported chat site — the Dory panel slides in from the right
+3. Open the extension's options and paste in the key from `~/.dory/serve.key`
+4. Open any supported chat site — the Dory panel slides in from the right
 
 The panel queries your memory graph on page load, re-queries after each AI response, and auto-extracts memories from every conversation turn in the background. `Cmd+Shift+M` toggles the panel.
 
