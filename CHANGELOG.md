@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Security
+- **`dory serve` now needs an access key.** Any website open in your browser
+  could read your memories while the server was running, and so could any
+  other program on the machine. The first start creates a key in
+  `~/.dory/serve.key`; send it as `Authorization: Bearer <key>`, or set
+  `DORY_SERVE_KEY`. `/health` stays open but no longer shows the database path.
+- Web pages can no longer read responses (the wildcard CORS header is gone).
+
+**To upgrade:** restart `dory serve`, reload the browser extension, and paste
+the key into its options. Add the header to any scripts that call the API.
+
 ## [1.3.0] — 2026-11-03
 
 Retrieval is now a budgeted index instead of a context dump, writes are split

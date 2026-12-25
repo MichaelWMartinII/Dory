@@ -4,20 +4,26 @@ Dory REST Server — HTTP API for browser extensions and non-MCP clients.
 Runs on localhost:7341 by default. Wraps the same session.query/observe
 functions used by the MCP server.
 
-Start with: dory serve [--port 7341] [--db ~/.dory/dory.db]
+Start with: dory serve [--port 7341]
+
+Every endpoint except /health needs the access key, sent as
+``Authorization: Bearer <key>``. The key is created on first start in
+~/.dory/serve.key (readable only by you); DORY_SERVE_KEY overrides it.
+No CORS headers are sent, so web pages cannot read responses. The browser
+extension does not need them: its host permission covers the server.
 """
 
 from __future__ import annotations
 
 import os
+import secrets
 from pathlib import Path
 from typing import Optional
 
 from importlib.metadata import version as _pkg_version
 
 try:
-    from fastapi import FastAPI, Query, HTTPException
-    from fastapi.middleware.cors import CORSMiddleware
+    from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
     from pydantic import BaseModel
 except ImportError as e:
     raise ImportError(
@@ -44,15 +50,47 @@ def _graph() -> Graph:
     return Graph(path=_db_path())
 
 
-def create_app() -> FastAPI:
-    app = FastAPI(title="Dory Memory API", version=_version)
+def key_path() -> Path:
+    return DEFAULT_GRAPH_PATH.parent / "serve.key"
 
-    # Allow browser extension requests from any chrome-extension:// origin
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_methods=["GET", "POST"],
-        allow_headers=["*"],
+
+def load_key() -> str:
+    """Return the access key, creating it on first use."""
+    env = os.environ.get("DORY_SERVE_KEY", "").strip()
+    if env:
+        return env
+    path = key_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        # Created with owner-only permissions, never widened and then narrowed.
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        key = path.read_text(encoding="utf-8").strip()
+        if not key:
+            raise RuntimeError(f"{path} is empty. Delete it and start again to create a new key.")
+        return key
+    key = secrets.token_urlsafe(32)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(key + "\n")
+    return key
+
+
+def create_app(key: str | None = None) -> FastAPI:
+    expected = f"Bearer {key or load_key()}".encode()
+
+    def require_key(request: Request, authorization: str = Header("")) -> None:
+        if request.url.path == "/health":
+            return
+        if not secrets.compare_digest(authorization.encode(), expected):
+            raise HTTPException(
+                status_code=401,
+                detail="Missing or wrong access key",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    # Applied to the whole app so a new endpoint is protected by default.
+    app = FastAPI(
+        title="Dory Memory API", version=_version, dependencies=[Depends(require_key)]
     )
 
     # ------------------------------------------------------------------
@@ -78,8 +116,8 @@ def create_app() -> FastAPI:
 
     @app.get("/health")
     def health():
-        db = _db_path()
-        return {"ok": True, "version": _version, "db": str(db)}
+        # Open to anyone who can reach the port, so it says nothing about the user.
+        return {"ok": True, "version": _version}
 
     @app.get("/query")
     def query(

@@ -8,7 +8,7 @@
     "activeTab"
   ],
   "host_permissions": [
-    "http://127.0.0.1:7341/*",
+    "http://127.0.0.1/*",
     "https://claude.ai/*",
     "https://chatgpt.com/*",
     "https://gemini.google.com/*",

@@ -500,16 +500,24 @@ def cmd_consolidate(args, graph: Graph) -> None:
 def _cmd_serve(args, graph_path: Path) -> None:
     try:
         import uvicorn
-        from dory.rest_server import create_app
+        from dory.rest_server import create_app, key_path, load_key
     except ImportError:
         print("REST server requires: pip install dory-memory[serve]")
         sys.exit(1)
 
     os.environ.setdefault("DORY_DB_PATH", str(graph_path))
-    app = create_app()
+    try:
+        key = load_key()
+    except (OSError, RuntimeError) as e:
+        print(f"Could not load the access key: {e}")
+        sys.exit(1)
+    app = create_app(key)
     print(f"Dory REST server starting on http://{args.host}:{args.port}")
     print(f"Database: {graph_path}")
     print("Endpoints: GET /health  GET /query  POST /observe  POST /ingest  GET /stats  GET /nodes")
+    # Point at the key instead of printing it, so it stays out of service logs.
+    source = "DORY_SERVE_KEY" if os.getenv("DORY_SERVE_KEY", "").strip() else key_path()
+    print(f"Access key: in {source} (send it as 'Authorization: Bearer <key>')")
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
 
 

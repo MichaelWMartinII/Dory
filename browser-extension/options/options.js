@@ -8,6 +8,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   );
 
+  chrome.storage.local.get({ serverKey: "" }, (items) => {
+    document.getElementById("serverKey").value = items.serverKey;
+  });
+
   document.getElementById("save").addEventListener("click", () => {
     const port = parseInt(document.getElementById("serverPort").value, 10);
     if (isNaN(port) || port < 1024 || port > 65535) {
@@ -15,6 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("status").style.color = "#ff6b6b";
       return;
     }
+    chrome.storage.local.set({ serverKey: document.getElementById("serverKey").value.trim() });
     chrome.storage.sync.set({
       serverPort: port,
       autoExtract: document.getElementById("autoExtract").checked,

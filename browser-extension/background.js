@@ -16,13 +16,26 @@ async function getServerUrl() {
   });
 }
 
+// The key stays in local storage: sync storage would copy it to other machines.
+async function getServerKey() {
+  return new Promise((resolve) => {
+    chrome.storage.local.get({ serverKey: "" }, (items) => resolve(items.serverKey));
+  });
+}
+
 async function doryFetch(path, options = {}) {
   const base = await getServerUrl();
+  const key = await getServerKey();
   try {
     const resp = await fetch(`${base}${path}`, {
       ...options,
-      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      headers: {
+        "Content-Type": "application/json",
+        ...(key ? { Authorization: `Bearer ${key}` } : {}),
+        ...(options.headers || {}),
+      },
     });
+    if (resp.status === 401) return { error: "unauthorized" };
     if (!resp.ok) {
       const text = await resp.text();
       return { error: `HTTP ${resp.status}: ${text}` };
