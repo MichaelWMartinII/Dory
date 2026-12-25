@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Dory Memory",
-  "version": "0.9.3",
+  "version": "1.4.0",
   "description": "Persistent memory panel for browser-based AI chats. Connects to your local Dory instance.",
   "permissions": [
     "storage",

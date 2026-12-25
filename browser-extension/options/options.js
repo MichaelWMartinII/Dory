@@ -1,9 +1,9 @@
 document.addEventListener("DOMContentLoaded", () => {
   chrome.storage.sync.get(
-    { serverPort: 7341, autoExtract: true, autoShow: true },
+    { serverPort: 7341, extractChats: false, autoShow: true },
     (items) => {
       document.getElementById("serverPort").value = items.serverPort;
-      document.getElementById("autoExtract").checked = items.autoExtract;
+      document.getElementById("extractChats").checked = items.extractChats;
       document.getElementById("autoShow").checked = items.autoShow;
     }
   );
@@ -22,7 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
     chrome.storage.local.set({ serverKey: document.getElementById("serverKey").value.trim() });
     chrome.storage.sync.set({
       serverPort: port,
-      autoExtract: document.getElementById("autoExtract").checked,
+      extractChats: document.getElementById("extractChats").checked,
       autoShow: document.getElementById("autoShow").checked,
     }, () => {
       const s = document.getElementById("status");

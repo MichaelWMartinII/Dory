@@ -89,7 +89,6 @@
     if (r.error) {
       setStatus(serverError(r), "error");
     } else {
-      setStatus(`v${r.version} · ${r.node_count ?? "?"} nodes`, "ok");
       queryDory("");
     }
   }
@@ -150,19 +149,42 @@
   // Auto-extraction
   // ------------------------------------------------------------------
 
-  window.DoryBase = {
-    init({ getInputText, onResponse, sessionId }) {
-      // Show panel on load
-      showPanel();
+  // Replies arrive piece by piece. Wait until one has stopped growing.
+  const SETTLE_MS = 2500;
 
-      // Auto-extract: hook response observer from site script
+  function settings() {
+    return new Promise((resolve) => {
+      chrome.storage.sync.get({ extractChats: false, autoShow: true }, resolve);
+    });
+  }
+
+  async function onReply({ userTurn, assistantTurn }, sessionId) {
+    // Read each time, so turning the option off stops it in open tabs too.
+    if ((await settings()).extractChats) {
+      const r = await msg("DORY_INGEST", { userTurn, assistantTurn, sessionId });
+      if (r.error) {
+        setStatus(
+          r.error === "unauthorized" || r.error === "offline"
+            ? serverError(r)
+            : "⚠ Couldn't save memories from this chat",
+          "error"
+        );
+        return;
+      }
+    }
+    if (visible) queryDory(userTurn.slice(0, 100));
+  }
+
+  window.DoryBase = {
+    async init({ onResponse, sessionId }) {
       if (onResponse) {
-        onResponse(({ userTurn, assistantTurn }) => {
-          msg("DORY_INGEST", { userTurn, assistantTurn, sessionId: sessionId || "" });
-          // Re-query after extraction (small delay for server to process)
-          setTimeout(() => queryDory(userTurn.slice(0, 100)), 3000);
+        let timer = null;
+        onResponse((turns) => {
+          clearTimeout(timer);
+          timer = setTimeout(() => onReply(turns, sessionId()), SETTLE_MS);
         });
       }
+      if ((await settings()).autoShow) showPanel();
     },
     query: queryDory,
     toggle: togglePanel,
