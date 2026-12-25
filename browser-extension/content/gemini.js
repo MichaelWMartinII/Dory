@@ -5,6 +5,8 @@
   const INPUT_SELECTOR = "rich-textarea .ql-editor";
   const RESPONSE_SELECTOR = "model-response .response-content";
 
+  const SESSION_ID = `gemini-${Date.now()}`;
+
   let lastUserTurn = "";
 
   function getInputText() {
@@ -36,6 +38,6 @@
   window.DoryBase.init({
     getInputText,
     onResponse: watchResponses,
-    sessionId: `gemini-${Date.now()}`,
+    sessionId: () => SESSION_ID,
   });
 })();

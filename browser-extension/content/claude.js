@@ -41,6 +41,6 @@
   window.DoryBase.init({
     getInputText,
     onResponse: watchResponses,
-    sessionId: `claude-${location.pathname.split("/").filter(Boolean).pop() || "new"}`,
+    sessionId: () => `claude-${location.pathname.split("/").filter(Boolean).pop() || "new"}`,
   });
 })();

@@ -9,7 +9,7 @@
 
   function getInputText() {
     const el = document.querySelector(INPUT_SELECTOR);
-    return el ? el.value.trim() : "";
+    return el ? (el.value ?? el.innerText).trim() : "";
   }
 
   function watchResponses(callback) {
@@ -36,6 +36,6 @@
   window.DoryBase.init({
     getInputText,
     onResponse: watchResponses,
-    sessionId: `chatgpt-${location.pathname.split("/").filter(Boolean).pop() || "new"}`,
+    sessionId: () => `chatgpt-${location.pathname.split("/").filter(Boolean).pop() || "new"}`,
   });
 })();
