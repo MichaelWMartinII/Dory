@@ -228,7 +228,7 @@ class JSONLDExporter:
                     activation_count=edge_doc.get("activation_count", 0),
                     decay_rate=edge_doc.get("decay_rate", 0.02),
                 )
-                graph._edges[edge.id] = edge
+                graph.put_edge(edge)
                 edges_imported += 1
             except Exception:
                 edges_skipped += 1

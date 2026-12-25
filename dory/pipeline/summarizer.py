@@ -29,7 +29,7 @@ import re
 
 from ..graph import Graph
 from ..schema import NodeType, EdgeType, new_id, now_iso
-from .llm_util import LLM_TIMEOUT, parse_llm_json
+from .llm_util import LLM_TIMEOUT, parse_llm_json, response_text
 
 # A summary of a real session runs past a thousand output tokens — a 15k-char
 # LongMemEval session needed 1263. At the old caps (1024 narrative, 512
@@ -181,7 +181,7 @@ def _call_anthropic(turns_text: str, model: str, api_key: str, session_date: str
         )
         if getattr(resp, "stop_reason", None) == "max_tokens":
             return {"_error": f"response truncated at max_tokens={SUMMARY_MAX_TOKENS}"}
-        return parse_llm_json(resp.content[0].text) or {"_error": "JSON parse failed"}
+        return parse_llm_json(response_text(resp)) or {"_error": "JSON parse failed"}
     except Exception as e:
         return {"_error": str(e)}
 
@@ -239,7 +239,7 @@ def _call_anthropic_summary(turns_text: str, model: str, api_key: str, session_d
         )
         if getattr(resp, "stop_reason", None) == "max_tokens":
             return {"_error": f"response truncated at max_tokens={SUMMARY_MAX_TOKENS}"}
-        return parse_llm_json(resp.content[0].text) or {"_error": "JSON parse failed"}
+        return parse_llm_json(response_text(resp)) or {"_error": "JSON parse failed"}
     except Exception as e:
         return {"_error": str(e)}
 

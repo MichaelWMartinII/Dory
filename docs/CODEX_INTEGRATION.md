@@ -14,10 +14,10 @@ which dory-mcp   # note the full path — you'll need it in config
 Point every tool at the same database file so they share one memory graph:
 
 ```bash
-export DORY_DB_PATH="$HOME/.dory/engram.db"
+export DORY_DB_PATH="$HOME/.dory/dory.db"
 ```
 
-Or pass `--db ~/.dory/engram.db` in each tool's MCP server args. The default is `~/.dory/engram.db` if neither is set.
+Or pass `--db ~/.dory/dory.db` in each tool's MCP server args. The default is `~/.dory/dory.db` if neither is set.
 
 ## Codex
 
@@ -29,13 +29,13 @@ mcpServers:
     command: /full/path/to/dory-mcp
     args:
       - --db
-      - ~/.dory/engram.db
+      - ~/.dory/dory.db
 ```
 
 ## Claude Code
 
 ```bash
-claude mcp add --scope user dory -- /full/path/to/dory-mcp --db ~/.dory/engram.db
+claude mcp add --scope user dory -- /full/path/to/dory-mcp --db ~/.dory/dory.db
 claude mcp list   # should show dory ✓ Connected
 ```
 
@@ -48,7 +48,7 @@ Add to `claude_desktop_config.json`:
   "mcpServers": {
     "dory": {
       "command": "/full/path/to/dory-mcp",
-      "args": ["--db", "/Users/you/.dory/engram.db"]
+      "args": ["--db", "/Users/you/.dory/dory.db"]
     }
   }
 }
@@ -63,7 +63,7 @@ Add to the tool's MCP server config (usually a JSON file):
   "mcpServers": {
     "dory": {
       "command": "/full/path/to/dory-mcp",
-      "args": ["--db", "/Users/you/.dory/engram.db"]
+      "args": ["--db", "/Users/you/.dory/dory.db"]
     }
   }
 }

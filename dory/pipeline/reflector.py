@@ -34,6 +34,7 @@ from typing import Any
 from ..graph import Graph
 from ..schema import Node, NodeType, EdgeType, ZONE_ACTIVE, ZONE_ARCHIVED, now_iso, new_id
 from .. import store
+from ..values import corrects, value_changed
 
 _PREF_STOPWORDS = frozenset({
     # Articles / pronouns / conjunctions
@@ -152,7 +153,7 @@ def _is_substitution(a: str, b: str) -> bool:
 
 def _is_contradiction(a: str, b: str) -> bool:
     """A pair that must never be merged: one replaces or negates the other."""
-    return _polarity_differs(a, b) or _is_substitution(a, b)
+    return _polarity_differs(a, b) or _is_substitution(a, b) or value_changed(a, b)
 
 
 # "v0.7.0: Haiku extract…" / "v0.8-MCP: Sonnet extract…" or
@@ -198,7 +199,8 @@ def _write_groups(graph: Graph) -> dict[str, str]:
 # Reflector
 # ---------------------------------------------------------------------------
 
-_EPISODIC = {NodeType.EVENT, NodeType.SESSION, NodeType.SESSION_SUMMARY}
+_SESSIONS = {NodeType.SESSION, NodeType.SESSION_SUMMARY}
+_EPISODIC = _SESSIONS | {NodeType.EVENT}
 
 
 def likely_conflict(a: Node, b: Node, groups: dict[str, str] | None = None,
@@ -364,6 +366,9 @@ class Reflector:
                 ta, tb = _strip_shared_prefix(a.content, b.content)
                 if _labels_differ(ta, tb):
                     continue
+                if a.type not in _SESSIONS and corrects(tb, ta, event=a.type == NodeType.EVENT):
+                    candidates.append((a, b))
+                    continue
                 if not _shared_subject(ta, tb):
                     continue
 
@@ -432,19 +437,9 @@ class Reflector:
             keep.last_activated = max(keep.last_activated, drop.last_activated)
 
             # Rewire any edges pointing to drop → point to keep
-            for edge in self.graph.all_edges():
-                if edge.source_id == drop.id:
-                    edge.source_id = keep.id
-                if edge.target_id == drop.id:
-                    edge.target_id = keep.id
+            self.graph.move_edges(drop.id, keep.id)
 
             # Hard-delete the duplicate node (rewiring already handled above)
-            # Remove self-loops that may have been created by rewiring
-            to_remove_edges = [eid for eid, e in self.graph._edges.items()
-                               if e.source_id == e.target_id]
-            for eid in to_remove_edges:
-                self.graph.remove_edge(eid)
-
             self.graph.remove_node(drop.id, remove_incident_edges=False)
             archived_ids.add(drop.id)
             merged += 1

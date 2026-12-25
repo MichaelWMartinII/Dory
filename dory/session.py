@@ -8,6 +8,7 @@ from . import activation as act
 from . import consolidation
 from . import store
 from .sanitize import sanitize_node_content
+from .values import corrects, value_changed
 
 _STOPWORDS = frozenset({
     "a", "an", "the", "is", "are", "was", "were", "be", "been", "have", "has",
@@ -685,23 +686,17 @@ def _terms(text: str) -> set[str]:
 
 _NEGATIONS = {"not", "no", "never", "cannot", "can't", "isn't", "doesn't", "don't",
               "didn't", "won't", "stopped", "longer", "ceased", "retired", "dropped"}
-_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
-
-
-def _numbers(text: str) -> set[str]:
-    return {n.replace(",", "").rstrip(".") for n in _NUMBER.findall(text)}
-
-
 def _negated(text: str) -> bool:
     return bool(set(re.findall(r"[a-z']+", text.lower())) & _NEGATIONS)
 
 
 def _value_changed(a: str, b: str) -> bool:
     """Same wording, different value: a number, a date or the polarity changed."""
-    return _numbers(a) != _numbers(b) or _negated(a) != _negated(b)
+    return value_changed(a, b) or _negated(a) != _negated(b)
 
 
-_EPISODIC = {NodeType.EVENT, NodeType.SESSION, NodeType.SESSION_SUMMARY}
+_SESSIONS = {NodeType.SESSION, NodeType.SESSION_SUMMARY}
+_EPISODIC = _SESSIONS | {NodeType.EVENT}
 
 
 def _find_duplicate(content: str, node_type: NodeType, graph: Graph, extra_ids=()):
@@ -713,7 +708,8 @@ def _find_duplicate(content: str, node_type: NodeType, graph: Graph, extra_ids=(
     polarity differs — the new fact is a correction of it.  Pieces of the
     same write (``extra_ids``) and events are never treated as corrections:
     rows of one table differ by a number on purpose, and "run 17" does not
-    correct "run 16".
+    correct "run 16".  A short fact whose value changed shares too few terms
+    to look like the old one, so ``values.corrects`` compares those by shape.
 
     Searches the saved FTS index plus ``extra_ids`` (nodes added this call,
     which are not indexed until the graph is saved).
@@ -726,18 +722,24 @@ def _find_duplicate(content: str, node_type: NodeType, graph: Graph, extra_ids=(
     if query:
         candidates += store.search_fts(" OR ".join(query.split()), graph.path, limit=10, active_only=True)
     same_write = set(extra_ids)
+    corrected = None
     for cid in dict.fromkeys(candidates):
         node = graph.get_node(cid)
         if node is None or node.zone != "active" or node.type != node_type:
             continue
         theirs = _terms(node.content)
+        if corrected is None and cid not in same_write and node_type not in _SESSIONS and corrects(
+            content, node.content, event=node_type == NodeType.EVENT
+        ):
+            corrected = node
+            continue
         if not theirs or len(mine & theirs) / len(mine | theirs) < DUPLICATE_JACCARD:
             continue
         if not _value_changed(content, node.content):
             return node, None
-        if cid not in same_write and node_type not in _EPISODIC:
-            return None, node
-    return None, None
+        if corrected is None and cid not in same_write and node_type not in _EPISODIC:
+            corrected = node
+    return None, corrected
 
 
 def _reinforce(node) -> None:

@@ -84,3 +84,39 @@ def test_empty_key_file_is_an_error(tmp_path, monkeypatch):
 def test_environment_key_wins(monkeypatch):
     monkeypatch.setenv("DORY_SERVE_KEY", "from-env")
     assert rest_server.load_key() == "from-env"
+
+
+def test_observe_and_update_store_memories(client):
+    r = client.post("/observe", json={"content": "Payments API uses Stripe"}, headers=AUTH)
+    assert r.status_code == 200
+    r = client.post("/update", json={"id": r.json()["id"], "content": "Payments API uses Adyen"}, headers=AUTH)
+    assert r.status_code == 200
+    assert "Adyen" in client.get("/get", params={"ids": r.json()["id"]}, headers=AUTH).json()["text"]
+
+
+@pytest.fixture
+def extractor(monkeypatch):
+    calls = []
+
+    def fake(text, model, api_key, session_date=""):
+        calls.append((text, model, api_key))
+        return fake.reply
+
+    fake.reply = {"nodes": [{"type": "CONCEPT", "content": "Ana's cat is called Miso", "confidence": 0.9}]}
+    monkeypatch.setattr("dory.pipeline.observer._call_anthropic", fake)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    fake.calls = calls
+    return fake
+
+
+def test_ingest_extracts_with_anthropic(client, extractor):
+    turns = {"user_turn": "My cat is called Miso, by the way", "assistant_turn": "Miso is a lovely name for a cat"}
+    r = client.post("/ingest", json=turns, headers=AUTH)
+    assert r.json() == {"nodes_extracted": 1}
+    assert len(extractor.calls) == 1 and extractor.calls[0][2] == "k"
+
+
+def test_ingest_reports_failure(client, extractor):
+    extractor.reply = {"_error": "overloaded"}
+    r = client.post("/ingest", json={"user_turn": "My cat is called Miso, by the way"}, headers=AUTH)
+    assert r.status_code == 502

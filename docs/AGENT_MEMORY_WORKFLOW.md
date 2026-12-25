@@ -22,7 +22,7 @@ Use a repo-local database for this project:
 
 ```bash
 cd /path/to/Dory
-export DORY_DB_PATH="$PWD/.dory/engram.db"
+export DORY_DB_PATH="$PWD/.dory/dory.db"
 ```
 
 The repo now ignores `.dory/`, so the local memory file and reviewed-session
@@ -33,7 +33,7 @@ state do not clutter git.
 At session start:
 
 ```bash
-export DORY_DB_PATH="$PWD/.dory/engram.db"
+export DORY_DB_PATH="$PWD/.dory/dory.db"
 python dory_cli.py query "current Dory project status"
 ```
 
@@ -59,7 +59,7 @@ session transcripts.
 Manual review of the latest local session for this repo:
 
 ```bash
-export DORY_DB_PATH="$PWD/.dory/engram.db"
+export DORY_DB_PATH="$PWD/.dory/dory.db"
 python dory_cli.py review-session
 ```
 

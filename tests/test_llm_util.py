@@ -55,3 +55,10 @@ def test_observer_logs_extraction_errors(db_path, graph, caplog):
 
     assert stats["errors"] == 1
     assert "timed out" in caplog.text
+
+
+def test_response_text_skips_thinking_blocks():
+    from types import SimpleNamespace as NS
+    from dory.pipeline.llm_util import response_text
+    resp = NS(content=[NS(type="thinking", thinking="hmm"), NS(type="text", text='{"a": 1}')])
+    assert response_text(resp) == '{"a": 1}'

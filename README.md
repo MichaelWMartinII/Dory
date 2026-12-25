@@ -10,16 +10,15 @@ pip install dory-memory
 from dory import DoryMemory
 
 mem = DoryMemory()
-mem.observe("User prefers local-first AI")
-mem.observe("User switched from llama.cpp to MLX — 25% faster")
+mem.observe("The API rate limit is 100 requests per minute")
+mem.observe("The API rate limit is 250 requests per minute")
 
-print(mem.query("what does the user prefer for inference?"))
-# → MLX (updated preference, supersedes llama.cpp)
+print(mem.query("what is the API rate limit?"))
+# ## Relevant memories (most relevant first)
+# - [CONCEPT] The API rate limit is 250 requests per minute — replaces: "The API rate limit is 100 requests per minute" (until 2026-12-25)
 ```
 
-**Current benchmark result:** 84.8% on LongMemEval (500-question oracle split, Haiku judge) — all-time best. Temporal-reasoning 90.2%, single-session-assistant 89.3%. See [Benchmark results](#benchmark-results) and [Reproducing the benchmark](#reproducing-the-benchmark).
-
-**v1.0.0** — verbatim extraction from assistant turns, supplementary FTS sweep for multi-session retrieval, all-time best benchmark score.
+**Benchmark:** v1.0 scored 84.8% on LongMemEval (500-question oracle split, Haiku judge). Retrieval has been rewritten since and not re-run. See [Benchmark results](#benchmark-results) for what the number does and doesn't cover.
 
 ---
 
@@ -48,7 +47,7 @@ The deeper problem: naive context injection makes things *worse*. Research ([Chr
 
 **Provable erasure** — `dory forget` physically removes content from nodes, edges, the search index, and the raw conversation turns it was derived from, then writes a hash-chained receipt so the deletion can be verified later without retaining what was deleted.
 
-**Bi-temporal conflict resolution** — when a fact changes, the old version is archived with a `SUPERSEDES` edge and a timestamp. Full provenance for every update.
+**Bi-temporal conflict resolution** — when a fact changes, the old version is archived with a `SUPERSEDES` edge and a timestamp. Full provenance for every update. A restated fact with one new number or date is recognised as a correction when it is written; a reworded one is left for `consolidate`, or for you to settle with `dory update`.
 
 **Zero-server stack** — single SQLite file. FTS5 for keyword search, adjacency tables for the graph. Works offline and stays easy to inspect locally.
 
@@ -130,7 +129,7 @@ pip install 'dory-memory[mcp]'
 which dory-mcp   # note this path — you'll need it below
 ```
 
-The `--db` path defaults to `~/.dory/engram.db` if omitted. You can also set `DORY_DB_PATH` as an environment variable. **Use the same path across all tools** so they share one memory graph.
+The `--db` path defaults to `~/.dory/dory.db` if omitted. You can also set `DORY_DB_PATH` as an environment variable. **Use the same path across all tools** so they share one memory graph.
 
 Seven tools are exposed: `dory_query`, `dory_get`, `dory_observe`, `dory_update`, `dory_consolidate`, `dory_visualize`, `dory_stats`.
 
@@ -142,7 +141,7 @@ looked up a hundred times cannot outrank the correction written after it.
 
 **Claude Code** — registers globally across all projects:
 ```bash
-claude mcp add --scope user dory -- /full/path/to/dory-mcp --db ~/.dory/engram.db
+claude mcp add --scope user dory -- /full/path/to/dory-mcp --db ~/.dory/dory.db
 claude mcp list   # should show dory ✓ Connected
 ```
 
@@ -152,7 +151,7 @@ claude mcp list   # should show dory ✓ Connected
   "mcpServers": {
     "dory": {
       "command": "/full/path/to/dory-mcp",
-      "args": ["--db", "/Users/you/.dory/engram.db"]
+      "args": ["--db", "/Users/you/.dory/dory.db"]
     }
   }
 }
@@ -165,7 +164,7 @@ mcpServers:
     command: /full/path/to/dory-mcp
     args:
       - --db
-      - ~/.dory/engram.db
+      - ~/.dory/dory.db
 ```
 
 **Cursor / Windsurf / Continue / any MCP client** — add to the tool's MCP server config (usually a JSON file):
@@ -174,7 +173,7 @@ mcpServers:
   "mcpServers": {
     "dory": {
       "command": "/full/path/to/dory-mcp",
-      "args": ["--db", "/Users/you/.dory/engram.db"]
+      "args": ["--db", "/Users/you/.dory/dory.db"]
     }
   }
 }
@@ -204,7 +203,10 @@ curl -H "Authorization: Bearer $(cat ~/.dory/serve.key)" "http://127.0.0.1:7341/
 
 The connection isn't encrypted, so keep the default `127.0.0.1` address unless you put HTTPS in front of it.
 
-Endpoints: `GET /health` · `GET /query?topic=...` · `POST /observe` · `POST /ingest` · `GET /stats` · `GET /nodes`
+Endpoints: `GET /health` · `GET /query?topic=...` · `GET /get?ids=...` · `POST /observe` · `POST /update` · `POST /ingest` · `GET /stats` · `GET /nodes`
+
+`POST /ingest` pulls memories out of a chat message and its reply. It sends both to Anthropic, so it needs
+`pip install 'dory-memory[anthropic]'` and `ANTHROPIC_API_KEY`. `DORY_MODEL` picks the model.
 
 **Browser extension** — persistent memory sidebar for claude.ai, chatgpt.com, gemini.google.com, and perplexity.ai:
 
@@ -213,7 +215,9 @@ Endpoints: `GET /health` · `GET /query?topic=...` · `POST /observe` · `POST /
 3. Open the extension's options and paste in the key from `~/.dory/serve.key`
 4. Open any supported chat site — the Dory panel slides in from the right
 
-The panel queries your memory graph on page load, re-queries after each AI response, and auto-extracts memories from every conversation turn in the background. `Cmd+Shift+M` toggles the panel.
+The panel shows memories that match the page and refreshes after each reply. `Cmd+Shift+M` toggles it, and an option stops it opening by itself.
+
+Saving memories from your chats is off until you turn it on in the extension's options. When it's on, each message and reply goes to Anthropic through `/ingest`.
 
 ---
 
@@ -375,6 +379,7 @@ dory/
 ├── visualize.py      ← D3.js interactive graph visualization
 ├── mcp_server.py     ← MCP tools (dory_query, dory_observe, dory_consolidate, …)
 ├── rest_server.py    ← FastAPI REST server (dory serve, localhost:7341)
+├── values.py         ← tells a changed value from a different fact
 ├── store.py          ← SQLite backend (nodes, edges, FTS5, observations)
 │
 ├── pipeline/
@@ -586,7 +591,9 @@ Q4 · Semantic Path — "How does the local-first preference connect to the mode
 
 These scores were measured with the pre-1.3 retrieval format. 1.3 replaced it
 with the budgeted index and **has not been re-run on LongMemEval**; treat the
-table as history until it is. 1.3 was measured against a markdown memory folder
+table as history until it is. The v1.0 run also told the answering model each
+question's type, a label real questions don't have. The harness no longer does
+that by default, so new scores are not directly comparable. 1.3 was measured against a markdown memory folder
 instead (a private benchmark; see the 1.3.0 CHANGELOG entry).
 
 Category breakdown for v1.0 (Opus 4.8 extract + answer, Haiku judge):
@@ -630,6 +637,7 @@ python3 benchmarks/longmemeval.py \
   --backend anthropic \
   --extract-model claude-opus-4-8 \
   --answer-model claude-opus-4-8 \
+  --question-type-hints \
   --api-key "$ANTHROPIC_API_KEY" \
   --verbose
 ```
