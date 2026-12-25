@@ -7,6 +7,7 @@ leaves the computer by being looked at.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -21,12 +22,21 @@ _PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Corrigenda</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<style>:root{color-scheme:dark}body{margin:0;background:#000}</style></head>
+<style>__FONTS__:root{color-scheme:dark}body{margin:0;background:#000}</style></head>
 <body><main id="graph"></main>
 <script>__SCRIPT__</script>
-<script>corrigendaGraph(document.getElementById("graph"), __DATA__, {full: true, questions: __QUESTIONS__})</script>
+<script>corrigendaGraph(document.getElementById("graph"), __DATA__, {full: true, intro: true, questions: __QUESTIONS__})</script>
 </body></html>
 """
+
+
+def _fonts() -> str:
+    """The typeface, inside the page, so the map looks the same offline. Its license is in fonts/OFL.txt."""
+    folder, css = Path(__file__).parent / "fonts", ""
+    for name, style in (("stix-two-text", "normal"), ("stix-two-text-italic", "italic")):
+        data = base64.b64encode((folder / f"{name}.woff2").read_bytes()).decode()
+        css += f'@font-face{{font-family:"STIX Two Text";font-style:{style};font-weight:400 700;src:url(data:font/woff2;base64,{data})}}'
+    return css
 
 
 def _json(value) -> str:
@@ -70,8 +80,8 @@ def render_html(
     """
     script = (Path(__file__).parent / "graph_view.js").read_text(encoding="utf-8")
     # One pass, so text inside a memory that looks like a placeholder stays as it is.
-    parts = {"SCRIPT": script, "DATA": _json(graph_data(graph, zones or [ZONE_ACTIVE, ZONE_ARCHIVED])), "QUESTIONS": _json(demo_queries or [])}
-    return re.sub(r"__(SCRIPT|DATA|QUESTIONS)__", lambda m: parts[m[1]], _PAGE)
+    parts = {"FONTS": _fonts(), "SCRIPT": script, "DATA": _json(graph_data(graph, zones or [ZONE_ACTIVE, ZONE_ARCHIVED])), "QUESTIONS": _json(demo_queries or [])}
+    return re.sub(r"__(FONTS|SCRIPT|DATA|QUESTIONS)__", lambda m: parts[m[1]], _PAGE)
 
 
 def open_visualization(

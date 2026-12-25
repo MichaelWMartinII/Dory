@@ -33,7 +33,7 @@ def test_empty_graph_still_renders(graph):
 def test_page_loads_nothing_from_the_web(graph, remote):
     graph.add_node(NodeType.CONCEPT, "spreading activation")
     html = render_html(graph, allow_remote_js=remote)
-    assert not re.search(r"https?://|<link|<script[^>]+src|@import|url\(", html)
+    assert not re.search(r"https?://|<link|<script[^>]+src|@import|url\((?!data:)", html)
 
 
 def test_stored_text_cannot_break_out_of_the_script(graph):
@@ -86,3 +86,23 @@ def test_asking_in_the_browser_finds_what_the_program_finds(tmp_path, monkeypatc
         program = re.findall(r"  #(\w+)$", session.query(question, graph), re.M)
         assert browser[:3] == program[:3], question
         assert set(browser) == set(program), question
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_corrections_mark_only_what_changed():
+    pairs = [
+        ("The launch is on June 12", "The launch is on June 26"),
+        ("The API rate limit is 100 requests", "The API rate limit is 250 requests"),
+        ("We use llama for everything here", "Local models are handled by something else now"),
+        ("The office is open", "The office is open on Fridays"),
+    ]
+    run = subprocess.run(
+        ["node", "-e", f"const {{ correction }} = require({json.dumps(str(VIEW))});"
+         "console.log(JSON.stringify(JSON.parse(process.argv[1]).map(p => correction(...p))))", json.dumps(pairs)],
+        capture_output=True, text=True, check=True)
+    assert json.loads(run.stdout) == [
+        {"pre": "The launch is on", "was": "June 12", "now": "June 26", "post": ""},
+        {"pre": "The API rate limit is", "was": "100", "now": "250", "post": "requests"},
+        None,
+        None,
+    ]

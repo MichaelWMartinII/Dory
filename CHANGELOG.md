@@ -24,7 +24,7 @@ Corrigenda was called Dory until version 2.0. Entries below that keep the old na
 ### Changed
 - **The graph view is new.** Facts are shown as sentences, you can ask it any
   question and see how each answer was reached, and a date slider shows what was
-  known on any day. Corrected facts are included, crossed out.
+  known on any day. A correction is written in above the value it replaced.
 - It is one file that works offline. It used to need D3 from the web, and showed
   a plain list without it. `--remote-assets`, `--archived` and `allow_remote_js`
   are accepted but no longer do anything.

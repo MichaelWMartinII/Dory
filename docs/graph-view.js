@@ -45,6 +45,7 @@ const CSS = `
 .cg-side li button{width:100%;padding-block:11px;line-height:1.35;overflow-wrap:anywhere}
 .cg-side li small{margin-top:3px}
 .cg-side s{color:#8b8a85;text-decoration-color:${PEN}}
+.cg-side ins{color:${PEN};font-style:italic;text-decoration:none}
 .cg-side .cg-more{color:${DIM}}
 .cg-time{display:flex;align-items:center;gap:20px;border-top:1px solid ${LINE};padding-top:8px;margin-top:12px}
 .cg-time input{flex:1;height:44px;accent-color:${INK};cursor:pointer}
@@ -108,6 +109,19 @@ function search(question, nodes, isLive) {
   return [...score].filter(([d]) => isLive(d)).sort((a, b) => b[1] - a[1]).map(([d]) => d);
 }
 
+/** What changed between two versions, if it is one short run of words: "The launch is on", "June 12", "June 26", "". */
+function correction(was, now) {
+  const a = was.trim().split(/\s+/), b = now.trim().split(/\s+/), least = Math.min(a.length, b.length);
+  let i = 0, j = 0;
+  while (i < least && a[i] === b[i]) i++;
+  while (j < least - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  // Show a whole date: "June 12" to "June 26", not "12" to "26".
+  if (i > 1 && /^\d/.test(a[i] || '') && /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?$/i.test(a[i - 1])) i--;
+  const old = a.slice(i, a.length - j), next = b.slice(i, b.length - j);
+  if (i + j < 2 || !old.length || !next.length || old.length > 4 || next.length > 4) return null;
+  return { pre: b.slice(0, i).join(' '), was: old.join(' '), now: next.join(' '), post: j ? b.slice(-j).join(' ') : '' };
+}
+
 /** Turn plain data into facts that know their own links. */
 function load(data) {
   const byId = new Map(), nodes = data.nodes.map(n => {
@@ -117,6 +131,7 @@ function load(data) {
   });
   const links = data.links.map(l => ({ ...l, a: byId.get(l.source), b: byId.get(l.target), replaces: l.type === 'SUPERSEDES' })).filter(e => e.a && e.b && e.a !== e.b);
   for (const e of links) { e.a.edges.push(e); e.b.edges.push(e); e.a.near.add(e.b); e.b.near.add(e.a); }
+  for (const e of links) if (e.replaces) e.a.fix ||= correction(e.b.text, e.a.text);
   return { nodes, links };
 }
 
@@ -221,6 +236,10 @@ function corrigendaGraph(root, data, { questions = [], full = false, intro = fal
   const live = d => born(d) && !old(d) && !quiet(d);
   const seen = d => born(d) && (!kind || (kind === 'now' ? live(d) : d.kind === kind));
 
+  // With no questions given, offer the names this memory knows best.
+  if (full && !questions.length) questions = [...new Set(rank.filter(d => d.kind === 'ENTITY' && d.zone === 'active')
+    .map(d => d.text.split(/\s*[,:(—–]|\s-\s/)[0].trim()).filter(t => t && t.split(/\s+/).length <= 4))].slice(0, 5);
+
   // ---- parts
   const input = el('input', { type: 'text', placeholder: 'Type a question', autocomplete: 'off', enterKeyHint: 'search' });
   const form = el('form', { className: 'cg-ask', onsubmit: e => { e.preventDefault(); submit(input.value); } },
@@ -243,9 +262,11 @@ function corrigendaGraph(root, data, { questions = [], full = false, intro = fal
   root.replaceChildren(...[form, tries, el('div', { className: 'cg-body' }, map, side), time].filter(Boolean));
 
   // ---- the list beside the map
+  const wording = d => old(d) ? el('s', { textContent: d.text })
+    : d.fix ? el('span', {}, d.fix.pre, ' ', el('s', { textContent: d.fix.was }), ' ', el('ins', { textContent: d.fix.now }), d.fix.post && ' ' + d.fix.post) : d.text;
   const entry = (d, note) => {
     const b = el('button', { type: 'button', onclick: () => pick(d), onmouseenter: () => { hover = d; wake(); }, onmouseleave: () => { hover = null; wake(); } });
-    b.append(old(d) ? el('s', { textContent: d.text }) : d.text, note ? el('small', { textContent: note }) : '');
+    b.append(wording(d), note ? el('small', { textContent: note }) : '');
     return el('li', {}, b);
   };
   const cut = t => t.length > 46 ? t.slice(0, 44).trimEnd() + '…' : t;
@@ -255,7 +276,7 @@ function corrigendaGraph(root, data, { questions = [], full = false, intro = fal
       const d = chosen, near = [...d.near].filter(born);
       const newer = d.edges.find(e => e.replaces && e.b === d && born(e.a)), older = d.edges.find(e => e.replaces && e.a === d);
       say.push(el('button', { type: 'button', className: 'cg-more', textContent: found.length ? 'Back to the answer' : 'Back', onclick: () => { chosen = null; tell(); wake(); } }));
-      say.push(el('h3', {}, old(d) ? el('s', { textContent: d.text }) : d.text));
+      say.push(el('h3', {}, wording(d)));
       say.push(el('p', {}, el('small', { textContent: `${KIND[d.kind] || d.kind}. Saved ${showDay(d.from)}.${quiet(d) ? ' Gone quiet from lack of use.' : ''}` })));
       if (newer && old(d)) say.push(el('ul', {}, entry(newer.a, `Replaced this on ${showDay(d.until)}`)));
       if (older) say.push(el('ul', {}, entry(older.b, `The old version, true until ${showDay(older.b.until === Infinity ? d.from : older.b.until)}`)));
@@ -267,7 +288,7 @@ function corrigendaGraph(root, data, { questions = [], full = false, intro = fal
         const shown = all ? found : found.slice(0, 6);
         say.push(el('small', { textContent: 'What it finds, best first' }), el('ul', { style: 'margin-top:8px' }, ...shown.map(({ node, via }) => {
           const was = node.edges.find(e => e.replaces && e.a === node);
-          return entry(node, [via ? `Found through “${cut(via.text)}”` : 'Matches your words', was && `Replaced “${cut(was.b.text)}”`].filter(Boolean).join('. '));
+          return entry(node, [via ? `Found through “${cut(via.text)}”` : 'Matches your words', was && !node.fix && `Replaced “${cut(was.b.text)}”`].filter(Boolean).join('. '));
         })));
         if (found.length > shown.length) say.push(el('button', { type: 'button', className: 'cg-more', textContent: `Show ${found.length - shown.length} more, less related`, onclick: () => { all = true; tell(); wake(); } }));
       }
@@ -286,7 +307,7 @@ function corrigendaGraph(root, data, { questions = [], full = false, intro = fal
   function go(q) {
     asked = q.trim(); chosen = null; all = false;
     found = asked ? ask(asked, nodes.filter(born), live, at) : [];
-    wave = still ? 1e9 : performance.now();
+    wave = still ? 0 : performance.now(); // 0: show the whole answer at once
     // Stacked on a phone, the map can be below the question: bring the answer into view.
     if (matchMedia('(max-width:900px)').matches) { input.blur(); map.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }); }
     tell(); frame(found.length ? found.slice(0, 6).map(f => f.node) : nodes.filter(seen));
@@ -301,7 +322,7 @@ function corrigendaGraph(root, data, { questions = [], full = false, intro = fal
   }
   function stop() { cancelAnimationFrame(playing); playing = 0; play.textContent = 'Play'; }
   function replay() {
-    const from = +range.value >= days ? 0 : +range.value, t0 = performance.now(), took = 9000 * (1 - from / days);
+    const from = +range.value >= days ? 0 : +range.value, t0 = performance.now(), took = (full ? 5000 : 9000) * (1 - from / days);
     play.textContent = 'Pause'; chosen = null;
     if (!asked) frame(nodes);
     const tick = t => {
@@ -325,6 +346,24 @@ function corrigendaGraph(root, data, { questions = [], full = false, intro = fal
     aim({ k: Math.min(W < 600 ? 1.15 : 1.6, (W - 2 * pad) / (x1 - x0 || 1), (H - 84) / (y1 - y0 || 1)), x: (x0 + x1) / 2, y: (y0 + y1) / 2 });
   }
   const wrapped = new Map();
+  // A corrected fact keeps its old value in place, struck through, with the new one written above it.
+  function wrapFix(fix, px, max) {
+    const key = 'fix' + px + max + JSON.stringify(fix);
+    if (wrapped.has(key)) return wrapped.get(key);
+    const font = `${px}px ${SERIF}`, pen = `italic ${px * 1.06}px ${SERIF}`, rows = [[]];
+    ctx.font = pen; const nowW = ctx.measureText(fix.now).width;
+    ctx.font = font; const gap = ctx.measureText(' ').width;
+    let x = 0, w = 0;
+    for (const p of [...fix.pre.split(' ').filter(Boolean).map(t => ({ t })), { t: fix.was, fix: true }, ...fix.post.split(' ').filter(Boolean).map(t => ({ t }))]) {
+      p.w = ctx.measureText(p.t).width; const room = p.fix ? Math.max(p.w, nowW) : p.w;
+      if (x && x + room > max) { rows.push([]); x = 0; }
+      p.x = x; rows[rows.length - 1].push(p); w = Math.max(w, x + room); x += room + gap;
+    }
+    const lh = px * 1.16; let y = 0;
+    for (const r of rows) { if (r.some(p => p.fix)) y += px * .98; r.y = y + lh / 2; y += lh; }
+    const r = { rows, w, h: y, font, pen, px };
+    wrapped.set(key, r); return r;
+  }
   function wrap(text, font, max) {
     const key = font + max + text;
     if (wrapped.has(key)) return wrapped.get(key);
@@ -403,13 +442,28 @@ function corrigendaGraph(root, data, { questions = [], full = false, intro = fal
     for (const d of order) {
       if (d.lit < .3 && d !== hover || (tried++ > 500)) continue;
       const big = d.kind === 'ENTITY' || d === near, px = phone ? (big ? 17 : 15) : big ? 21 : 16, font = `${old(d) ? 'italic ' : ''}${px}px ${SERIF}`;
-      const t = wrap(d.text, font, phone ? 118 : big ? 210 : 172), lh = px * 1.16, h = t.out.length * lh, x = sx(d), y = sy(d), r = size(d) + 6;
+      const marked = d.fix && !old(d);
+      // The struck-out value is already shown on the fact that replaced it.
+      if (old(d) && d !== hover && d !== near && d.edges.some(e => e.replaces && e.b === d && e.a.fix && seen(e.a) && live(e.a))) continue;
+      const max = phone ? 118 : big ? 210 : 172, t = marked ? wrapFix(d.fix, px, max + 10) : wrap(d.text, font, max), lh = px * 1.16, h = marked ? t.h : t.out.length * lh, x = sx(d), y = sy(d), r = size(d) + 6;
       const spots = [[x + r, y - h / 2, 'left'], [x - r - t.w, y - h / 2, 'right'], [x - t.w / 2, y + r - 1, 'center'], [x - t.w / 2, y - r - h + 1, 'center']];
       const fit = spots.map(([bx, by, align]) => ({ x: bx, y: by, w: t.w, h, align, d }))
         .find(b => b.x > 2 && b.x + b.w < W - 2 && b.y > 2 && b.y + b.h < H - 2 && !boxes.some(o => hits(b, o)) && !taken.some(o => o.d !== d && (d.kind !== 'ENTITY' || o.d.kind === 'ENTITY') && hits(b, o)));
       if (!fit) continue;
       boxes.push(fit);
-      ctx.font = font; ctx.textAlign = fit.align; ctx.globalAlpha = d.show * Math.max(d.lit, d === hover ? 1 : 0) * (quiet(d) ? .55 : 1);
+      ctx.font = font; ctx.textAlign = marked ? 'left' : fit.align; ctx.globalAlpha = d.show * Math.max(d.lit, d === hover ? 1 : 0) * (quiet(d) ? .55 : 1);
+      if (marked) {
+        const put = (text, x, y, color) => { ctx.strokeStyle = '#000'; ctx.lineWidth = 6; ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y); };
+        for (const row of t.rows) for (const p of row) {
+          const px0 = fit.x + p.x, y0 = fit.y + row.y;
+          ctx.font = t.font; put(p.t, px0, y0, p.fix ? '#8b8a85' : big || near || asked ? INK : '#d5d3cd');
+          if (!p.fix) continue;
+          ctx.font = t.pen; put(d.fix.now, px0 + 1, y0 - t.px * 1.02, PEN);
+          ctx.strokeStyle = PEN; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px0 - 3, y0 + 2);
+          ctx.quadraticCurveTo(px0 + p.w * .4, y0 - 2, px0 + p.w + 3, y0 - 1); ctx.stroke();
+        }
+        continue;
+      }
       const tx = fit.align === 'left' ? fit.x : fit.align === 'right' ? fit.x + fit.w : fit.x + fit.w / 2;
       t.out.forEach((line, i) => {
         const ty = fit.y + (i + .5) * lh;
@@ -421,8 +475,7 @@ function corrigendaGraph(root, data, { questions = [], full = false, intro = fal
         }
       });
     }
-    ctx.globalAlpha = 1;
-    if (busy) wake();
+    ctx.globalAlpha = 1; if (busy) wake();
   }
 
   // ---- mouse and touch
@@ -484,7 +537,7 @@ function corrigendaGraph(root, data, { questions = [], full = false, intro = fal
   new ResizeObserver(resize).observe(map); resize();
   document.fonts?.ready.then(() => { wrapped.clear(); wake(); });
   if (days) when(days); else tell();
-  if (intro && days && !still && 'IntersectionObserver' in window) {
+  if (intro && days > 6 && !still && 'IntersectionObserver' in window) {
     const eye = new IntersectionObserver(([v]) => {
       if (!v.isIntersecting) return;
       eye.disconnect();
@@ -496,6 +549,6 @@ function corrigendaGraph(root, data, { questions = [], full = false, intro = fal
 }
 
 // In Node, for the tests: the ids a question finds, best first.
-if (typeof module === 'object') module.exports = (data, question, now) => ask(question, load(data).nodes, d => d.zone === 'active', now).map(f => f.node.id);
+if (typeof module === 'object') module.exports = Object.assign((data, question, now) => ask(question, load(data).nodes, d => d.zone === 'active', now).map(f => f.node.id), { correction });
 else window.corrigendaGraph = corrigendaGraph;
 })();

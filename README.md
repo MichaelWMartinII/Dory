@@ -225,7 +225,7 @@ Saving memories from your chats is off until you turn it on in the extension's o
 corrigenda visualize
 ```
 
-This opens your memory as a map in the browser. Ask it a question and watch which facts it finds and how it reached them, or drag the date back to see what it knew then. Corrected facts stay on the map, crossed out.
+This opens your memory as a map in the browser. Ask it a question and watch which facts it finds and how it reached them, or drag the date back to see what it knew then. Corrections are written in above the value they replaced.
 
 **[Try it with a made-up memory →](https://michaelwmartinii.github.io/Dory/demo.html)**
 
