@@ -40,6 +40,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from _reply import response_text
+
 
 # ---------------------------------------------------------------------------
 # LLM answer generation
@@ -180,10 +182,10 @@ def _answer_anthropic(question: str, context: str, model: str, api_key: str, que
     client = anthropic.Anthropic(api_key=api_key)
     resp = client.messages.create(
         model=model,
-        max_tokens=512,
+        max_tokens=4096,
         messages=[{"role": "user", "content": _get_prompt(question, context, question_type, question_date)}],
     )
-    return resp.content[0].text.strip()
+    return response_text(resp).strip()
 
 
 def _answer_openai(question: str, context: str, model: str, base_url: str, api_key: str, question_type: str = "", question_date: str = "") -> str:
@@ -193,7 +195,7 @@ def _answer_openai(question: str, context: str, model: str, base_url: str, api_k
         model=model,
         messages=[{"role": "user", "content": _get_prompt(question, context, question_type, question_date)}],
         temperature=0.0,
-        max_tokens=512,
+        max_tokens=4096,
     )
     return resp.choices[0].message.content.strip()
 
@@ -363,6 +365,7 @@ def run_item(
     no_session_summary: bool = False,
     no_session_node: bool = False,
     answer_backend: str | None = None,
+    question_type_hints: bool = False,
 ) -> dict:
     """
     Process one LongMemEval item.
@@ -380,7 +383,9 @@ def run_item(
 
     question_id = item.get("question_id") or item.get("id", "unknown")
     question = item.get("question", "")
-    question_type = item.get("question_type", "")
+    # The dataset labels each question with its type. A real user's question has
+    # no label, so the answerer only sees it when asked for.
+    question_type = item.get("question_type", "") if question_type_hints else ""
     sessions = item.get("haystack_sessions") or item.get("history", [])
     haystack_dates = item.get("haystack_dates") or []
 
@@ -597,6 +602,8 @@ def main() -> None:
                         help="Skip questions already in output file")
     parser.add_argument("--verbose", action="store_true",
                         help="Print per-item progress")
+    parser.add_argument("--question-type-hints", action="store_true",
+                        help="Tell the answerer each question's type, as the published v1.0 run did")
     parser.add_argument("--no-session-summary", action="store_true",
                         help="Ablation: disable SESSION_SUMMARY nodes (keep SESSION nodes)")
     parser.add_argument("--no-session-node", action="store_true",
@@ -673,6 +680,7 @@ def main() -> None:
                     no_session_summary=args.no_session_summary,
                     no_session_node=args.no_session_node,
                     answer_backend=args.answer_backend,
+                    question_type_hints=args.question_type_hints,
                 )
             except Exception as e:
                 err = str(e).lower()
