@@ -1,10 +1,10 @@
 """Two programs with the same memory open, and saves that write only changes."""
 import pytest
 
-from dory import erasure, store
-from dory.graph import Graph
-from dory.pipeline.reflector import Reflector
-from dory.schema import EdgeType, NodeType, ZONE_ARCHIVED
+from corrigenda import erasure, store
+from corrigenda.graph import Graph
+from corrigenda.pipeline.reflector import Reflector
+from corrigenda.schema import EdgeType, NodeType, ZONE_ARCHIVED
 
 
 @pytest.fixture

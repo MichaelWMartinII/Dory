@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dory-memory"
+version = "2.0.0"
+description = "Dory is now called Corrigenda. This package installs it and keeps the old names working."
+readme = "README.md"
+license = "Apache-2.0"
+authors = [{ name = "Michael Martin" }]
+requires-python = ">=3.11"
+dependencies = ["corrigenda>=2.0,<3"]
+
+[project.optional-dependencies]
+ollama = ["corrigenda[ollama]"]
+vector = ["corrigenda[vector]"]
+anthropic = ["corrigenda[anthropic]"]
+openai = ["corrigenda[openai]"]
+mcp = ["corrigenda[mcp]"]
+serve = ["corrigenda[serve]"]
+langchain = ["corrigenda[langchain]"]
+langgraph = ["corrigenda[langgraph]"]
+full = ["corrigenda[full]"]
+
+[project.scripts]
+dory = "dory._commands:cli"
+dory-mcp = "dory._commands:mcp"
+
+[project.urls]
+Homepage = "https://github.com/MichaelWMartinII/Dory"
+
+[tool.setuptools]
+packages = ["dory"]

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Dory Memory",
+  "name": "Corrigenda",
   "version": "1.4.0",
-  "description": "Persistent memory panel for browser-based AI chats. Connects to your local Dory instance.",
+  "description": "Persistent memory panel for browser-based AI chats. Connects to your local Corrigenda instance.",
   "permissions": [
     "storage",
     "activeTab"
@@ -44,12 +44,12 @@
     }
   ],
   "commands": {
-    "toggle-dory": {
+    "toggle-corrigenda": {
       "suggested_key": {
         "default": "Ctrl+Shift+M",
         "mac": "Command+Shift+M"
       },
-      "description": "Toggle Dory memory panel"
+      "description": "Toggle Corrigenda memory panel"
     }
   },
   "options_ui": {
@@ -57,7 +57,7 @@
     "open_in_tab": false
   },
   "action": {
-    "default_title": "Dory Memory",
+    "default_title": "Corrigenda",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

@@ -11,9 +11,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from dory import consolidation, erasure, session, store
-from dory.graph import Graph
-from dory.schema import EdgeType, NodeType, ZONE_ARCHIVED
+from corrigenda import consolidation, erasure, session, store
+from corrigenda.graph import Graph
+from corrigenda.schema import EdgeType, NodeType, ZONE_ARCHIVED
 
 
 def _ago(days: float) -> str:
@@ -203,7 +203,7 @@ def test_without_ids_for_prompt_injection(graph):
     session.observe("Biscuit is Sam's dog", NodeType.ENTITY, graph)
     graph.save()
     out = session.query("dog", graph, with_ids=False)
-    assert "Biscuit" in out and "#" not in out and "dory_get" not in out
+    assert "Biscuit" in out and "#" not in out and "memory_get" not in out
 
 
 # --- search terms ---------------------------------------------------------
@@ -307,7 +307,7 @@ def test_tidy_keeps_no_hidden_copy(graph):
 def test_observer_dedup_keeps_provenance(graph):
     """observe_many's dedup handed an existing node back to the Observer, which
     then overwrote its source_obs_ids as if it were new."""
-    from dory.pipeline.observer import Observer
+    from corrigenda.pipeline.observer import Observer
 
     obs = Observer(graph=graph, session_id="s1")
     obs._write({"nodes": [{"type": "CONCEPT", "content": "Rent is $1,875 paid by check", "confidence": 0.97}]},
@@ -428,9 +428,9 @@ def test_decayer_never_restores_a_superseded_fact(graph):
 
 def test_short_match_is_not_reported_as_a_miss(tmp_path):
     from pathlib import Path
-    from dory.graph import Graph
-    from dory import session
-    from dory.schema import NodeType
+    from corrigenda.graph import Graph
+    from corrigenda import session
+    from corrigenda.schema import NodeType
     g = Graph(path=Path(tmp_path) / "m.db")
     session.observe("Biscuit is the dog", NodeType.ENTITY, g)
     g.save()

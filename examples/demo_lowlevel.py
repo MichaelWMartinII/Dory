@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Dory demo — run this to see the library in action.
+Corrigenda demo — run this to see the library in action.
 
     python demo.py
 
@@ -13,8 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from dory import Graph, NodeType, EdgeType, activation, consolidation
-from dory.pipeline import Prefixer, Decayer, DecayConfig
+from corrigenda import Graph, NodeType, EdgeType, activation, consolidation
+from corrigenda.pipeline import Prefixer, Decayer, DecayConfig
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -55,7 +55,7 @@ def main():
     2. No maintenance — contradictions coexist silently
     3. No emergence   — importance must be pre-labeled at write time
 
-  Dory fixes this with a memory graph where salience is computed,
+  Corrigenda fixes this with a memory graph where salience is computed,
   not assigned, and retrieval is spreading activation, not lookup.
 """)
 
@@ -65,7 +65,7 @@ def main():
     print("\n  Adding nodes about a developer named Michael...\n")
 
     michael  = g.add_node(NodeType.ENTITY,     "Michael Martin, solo developer")
-    dory     = g.add_node(NodeType.ENTITY,     "Dory — agent memory library")
+    corrigenda     = g.add_node(NodeType.ENTITY,     "Corrigenda — agent memory library")
     allergy  = g.add_node(NodeType.ENTITY,     "AllergyFind — B2B allergen platform")
     elwin    = g.add_node(NodeType.ENTITY,     "Elwin Ransom — local AI companion")
     local_ai = g.add_node(NodeType.PREFERENCE, "Michael prefers local-first AI")
@@ -75,7 +75,7 @@ def main():
     sqlite   = g.add_node(NodeType.CONCEPT,    "SQLite — embedded database")
     revenue  = g.add_node(NodeType.EVENT,      "AllergyFind onboarded first paying customer")
 
-    g.add_edge(michael.id,  dory.id,     EdgeType.WORKS_ON)
+    g.add_edge(michael.id,  corrigenda.id,     EdgeType.WORKS_ON)
     g.add_edge(michael.id,  allergy.id,  EdgeType.WORKS_ON)
     g.add_edge(michael.id,  elwin.id,    EdgeType.WORKS_ON)
     g.add_edge(michael.id,  local_ai.id, EdgeType.PREFERS)
@@ -83,7 +83,7 @@ def main():
     g.add_edge(elwin.id,    qwen.id,     EdgeType.USES)
     g.add_edge(allergy.id,  fastapi.id,  EdgeType.USES)
     g.add_edge(allergy.id,  sqlite.id,   EdgeType.USES)
-    g.add_edge(dory.id,     sqlite.id,   EdgeType.USES)
+    g.add_edge(corrigenda.id,     sqlite.id,   EdgeType.USES)
     g.add_edge(revenue.id,  allergy.id,  EdgeType.CAUSED)
 
     g.save()
@@ -233,7 +233,7 @@ def main():
     Core (★):     {stats['core_nodes']}
     Edges:        {stats['edges']}
 
-  What Dory provides that flat files don't:
+  What Corrigenda provides that flat files don't:
     ✓  Salience emerges from use, not pre-labeling
     ✓  Spreading activation follows relationships
     ✓  Core memories anchor stable cacheable prefixes
@@ -243,9 +243,9 @@ def main():
     ✓  Zero required dependencies — works offline
 
   Install:
-    pip install dory-memory                  # core only
-    pip install dory-memory[ollama]          # + LLM extraction
-    pip install dory-memory[full]            # + vector search
+    pip install corrigenda                  # core only
+    pip install corrigenda[ollama]          # + LLM extraction
+    pip install corrigenda[full]            # + vector search
 
   GitHub: https://github.com/MichaelWMartinII/Dory
 {'─' * W}

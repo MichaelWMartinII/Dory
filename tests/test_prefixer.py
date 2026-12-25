@@ -1,7 +1,7 @@
 """Tests for pipeline/prefixer.py — cacheable context block builder."""
 import pytest
-from dory.pipeline.prefixer import Prefixer, PrefixResult
-from dory.schema import NodeType, EdgeType
+from corrigenda.pipeline.prefixer import Prefixer, PrefixResult
+from corrigenda.schema import NodeType, EdgeType
 
 
 # --- PrefixResult ---

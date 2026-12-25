@@ -10,15 +10,15 @@ pytest.importorskip("httpx")
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
-from dory import rest_server, session
-from dory.schema import NodeType
+from corrigenda import rest_server, session
+from corrigenda.schema import NodeType
 
 AUTH = {"Authorization": "Bearer test-key"}
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("DORY_DB_PATH", str(tmp_path / "rest.db"))
+    monkeypatch.setenv("CORRIGENDA_DB_PATH", str(tmp_path / "rest.db"))
     return TestClient(rest_server.create_app("test-key"))
 
 
@@ -62,7 +62,7 @@ def test_health_is_open_and_says_nothing_private(client):
 
 
 def test_key_file_is_private_and_reused(tmp_path, monkeypatch):
-    monkeypatch.delenv("DORY_SERVE_KEY", raising=False)
+    monkeypatch.delenv("CORRIGENDA_SERVE_KEY", raising=False)
     path = tmp_path / "new" / "serve.key"
     monkeypatch.setattr(rest_server, "key_path", lambda: path)
     key = rest_server.load_key()
@@ -73,7 +73,7 @@ def test_key_file_is_private_and_reused(tmp_path, monkeypatch):
 
 
 def test_empty_key_file_is_an_error(tmp_path, monkeypatch):
-    monkeypatch.delenv("DORY_SERVE_KEY", raising=False)
+    monkeypatch.delenv("CORRIGENDA_SERVE_KEY", raising=False)
     path = tmp_path / "serve.key"
     path.write_text("")
     monkeypatch.setattr(rest_server, "key_path", lambda: path)
@@ -82,7 +82,7 @@ def test_empty_key_file_is_an_error(tmp_path, monkeypatch):
 
 
 def test_environment_key_wins(monkeypatch):
-    monkeypatch.setenv("DORY_SERVE_KEY", "from-env")
+    monkeypatch.setenv("CORRIGENDA_SERVE_KEY", "from-env")
     assert rest_server.load_key() == "from-env"
 
 
@@ -103,7 +103,7 @@ def extractor(monkeypatch):
         return fake.reply
 
     fake.reply = {"nodes": [{"type": "CONCEPT", "content": "Ana's cat is called Miso", "confidence": 0.9}]}
-    monkeypatch.setattr("dory.pipeline.observer._call_anthropic", fake)
+    monkeypatch.setattr("corrigenda.pipeline.observer._call_anthropic", fake)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
     fake.calls = calls
     return fake

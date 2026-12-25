@@ -2,8 +2,8 @@
 import pytest
 from datetime import datetime, timezone, timedelta
 
-from dory.pipeline.decayer import Decayer, DecayConfig, score_node
-from dory.schema import NodeType, EdgeType, ZONE_ACTIVE, ZONE_ARCHIVED, ZONE_EXPIRED, now_iso
+from corrigenda.pipeline.decayer import Decayer, DecayConfig, score_node
+from corrigenda.schema import NodeType, EdgeType, ZONE_ACTIVE, ZONE_ARCHIVED, ZONE_EXPIRED, now_iso
 
 
 def _past_iso(days: float) -> str:

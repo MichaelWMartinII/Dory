@@ -1,12 +1,12 @@
-"""Tests for dory/visualize.py — HTML knowledge graph generation."""
+"""Tests for corrigenda/visualize.py — HTML knowledge graph generation."""
 import pytest
 from pathlib import Path
 
-from dory.schema import NodeType, EdgeType
+from corrigenda.schema import NodeType, EdgeType
 
 
 def test_render_html_returns_string(graph):
-    from dory.visualize import render_html
+    from corrigenda.visualize import render_html
 
     graph.add_node(NodeType.ENTITY, "test node")
     html = render_html(graph, zones=["active"])
@@ -15,7 +15,7 @@ def test_render_html_returns_string(graph):
 
 
 def test_render_html_embeds_node_content(graph):
-    from dory.visualize import render_html
+    from corrigenda.visualize import render_html
 
     graph.add_node(NodeType.ENTITY, "AllergyFind platform")
     html = render_html(graph, zones=["active"])
@@ -23,7 +23,7 @@ def test_render_html_embeds_node_content(graph):
 
 
 def test_render_html_empty_graph(graph):
-    from dory.visualize import render_html
+    from corrigenda.visualize import render_html
 
     html = render_html(graph, zones=["active"])
     assert isinstance(html, str)
@@ -31,7 +31,7 @@ def test_render_html_empty_graph(graph):
 
 
 def test_render_html_safe_default_omits_remote_d3(graph):
-    from dory.visualize import render_html
+    from corrigenda.visualize import render_html
 
     graph.add_node(NodeType.CONCEPT, "spreading activation")
     html = render_html(graph, zones=["active"])
@@ -40,7 +40,7 @@ def test_render_html_safe_default_omits_remote_d3(graph):
 
 
 def test_render_html_remote_mode_includes_d3(graph):
-    from dory.visualize import render_html
+    from corrigenda.visualize import render_html
 
     graph.add_node(NodeType.CONCEPT, "spreading activation")
     html = render_html(graph, zones=["active"], allow_remote_js=True)
@@ -48,7 +48,7 @@ def test_render_html_remote_mode_includes_d3(graph):
 
 
 def test_open_visualization_writes_file(tmp_path, graph):
-    from dory.visualize import open_visualization
+    from corrigenda.visualize import open_visualization
 
     out = tmp_path / "test_graph.html"
     graph.add_node(NodeType.CONCEPT, "visualization test node")
@@ -59,7 +59,7 @@ def test_open_visualization_writes_file(tmp_path, graph):
 
 
 def test_open_visualization_returns_path(tmp_path, graph):
-    from dory.visualize import open_visualization
+    from corrigenda.visualize import open_visualization
 
     out = tmp_path / "graph.html"
     graph.add_node(NodeType.ENTITY, "test entity")
@@ -68,7 +68,7 @@ def test_open_visualization_returns_path(tmp_path, graph):
 
 
 def test_render_html_multiple_node_types(graph):
-    from dory.visualize import render_html
+    from corrigenda.visualize import render_html
 
     graph.add_node(NodeType.ENTITY, "project alpha")
     graph.add_node(NodeType.CONCEPT, "Python programming language")
@@ -81,7 +81,7 @@ def test_render_html_multiple_node_types(graph):
 
 
 def test_render_html_includes_edges(graph):
-    from dory.visualize import render_html
+    from corrigenda.visualize import render_html
 
     n1 = graph.add_node(NodeType.ENTITY, "project A")
     n2 = graph.add_node(NodeType.CONCEPT, "technology B")

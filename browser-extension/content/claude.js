@@ -1,5 +1,5 @@
 /**
- * Dory Memory — claude.ai content script
+ * Corrigenda — claude.ai content script
  */
 (function () {
   const INPUT_SELECTOR = 'div[contenteditable="true"][data-placeholder]';
@@ -22,8 +22,8 @@
       if (turns.length === 0) return;
       const last = turns[turns.length - 1];
       const text = last.innerText.trim();
-      if (text && lastUserTurn && text !== window.__doryLastResponse) {
-        window.__doryLastResponse = text;
+      if (text && lastUserTurn && text !== window.__corrigendaLastResponse) {
+        window.__corrigendaLastResponse = text;
         callback({ userTurn: lastUserTurn, assistantTurn: text });
       }
     });
@@ -38,7 +38,7 @@
     }, true);
   }
 
-  window.DoryBase.init({
+  window.CorrigendaBase.init({
     getInputText,
     onResponse: watchResponses,
     sessionId: () => `claude-${location.pathname.split("/").filter(Boolean).pop() || "new"}`,

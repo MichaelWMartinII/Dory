@@ -1,14 +1,14 @@
 {
-  "name": "dory-local",
+  "name": "corrigenda-local",
   "interface": {
-    "displayName": "Dory Local Plugins"
+    "displayName": "Corrigenda Local Plugins"
   },
   "plugins": [
     {
-      "name": "dory-memory",
+      "name": "corrigenda",
       "source": {
         "source": "local",
-        "path": "./plugins/dory-memory"
+        "path": "./plugins/corrigenda"
       },
       "policy": {
         "installation": "AVAILABLE",

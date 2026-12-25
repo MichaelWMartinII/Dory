@@ -3,8 +3,8 @@ import logging
 import sys
 from unittest.mock import MagicMock, patch
 
-from dory.pipeline.llm_util import parse_llm_json
-from dory.pipeline.observer import Observer
+from corrigenda.pipeline.llm_util import parse_llm_json
+from corrigenda.pipeline.observer import Observer
 
 
 def test_parses_bare_json():
@@ -47,10 +47,10 @@ def test_observer_ollama_backend_accepts_fenced_output(db_path, graph):
 
 
 def test_observer_logs_extraction_errors(db_path, graph, caplog):
-    with patch("dory.pipeline.observer._call_ollama", return_value={"_error": "timed out"}):
+    with patch("corrigenda.pipeline.observer._call_ollama", return_value={"_error": "timed out"}):
         obs = Observer(graph, db_path=db_path, threshold=10)
         obs.add_turn("user", "My dog Lila is a three year old lab mix.")
-        with caplog.at_level(logging.WARNING, logger="dory.pipeline.observer"):
+        with caplog.at_level(logging.WARNING, logger="corrigenda.pipeline.observer"):
             stats = obs.flush()
 
     assert stats["errors"] == 1
@@ -59,6 +59,6 @@ def test_observer_logs_extraction_errors(db_path, graph, caplog):
 
 def test_response_text_skips_thinking_blocks():
     from types import SimpleNamespace as NS
-    from dory.pipeline.llm_util import response_text
+    from corrigenda.pipeline.llm_util import response_text
     resp = NS(content=[NS(type="thinking", thinking="hmm"), NS(type="text", text='{"a": 1}')])
     assert response_text(resp) == '{"a": 1}'

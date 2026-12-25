@@ -2,9 +2,9 @@
 import pytest
 from unittest.mock import patch, MagicMock
 
-from dory.pipeline.observer import Observer
-from dory import store
-from dory.schema import NodeType, new_id
+from corrigenda.pipeline.observer import Observer
+from corrigenda import store
+from corrigenda.schema import NodeType, new_id
 
 
 # --- helpers ---
@@ -38,7 +38,7 @@ def test_add_turn_increments_turn_count(db_path, graph):
 
 
 def test_add_turn_triggers_extraction_at_threshold(db_path, graph):
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted()
         obs = Observer(graph, db_path=db_path, threshold=3, backend="ollama")
         obs.add_turn("user", "turn one")
@@ -51,7 +51,7 @@ def test_add_turn_triggers_extraction_at_threshold(db_path, graph):
 
 
 def test_add_turn_buffers_until_threshold(db_path, graph):
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted()
         obs = Observer(graph, db_path=db_path, threshold=5, backend="ollama")
         for i in range(4):
@@ -62,7 +62,7 @@ def test_add_turn_buffers_until_threshold(db_path, graph):
 # --- flush ---
 
 def test_flush_triggers_extraction_for_remaining_buffer(db_path, graph):
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted()
         obs = Observer(graph, db_path=db_path, threshold=10, backend="ollama")
         obs.add_turn("user", "something important")
@@ -71,7 +71,7 @@ def test_flush_triggers_extraction_for_remaining_buffer(db_path, graph):
 
 
 def test_flush_returns_stats(db_path, graph):
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted()
         obs = Observer(graph, db_path=db_path, backend="ollama")
         stats = obs.flush()
@@ -81,9 +81,9 @@ def test_flush_returns_stats(db_path, graph):
 
 
 def test_flush_saves_graph(db_path):
-    from dory.graph import Graph
+    from corrigenda.graph import Graph
     g = Graph(path=db_path)
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted([_node_extract("test fact")])
         obs = Observer(g, db_path=db_path, threshold=1, backend="ollama")
         obs.add_turn("user", "one turn")
@@ -95,7 +95,7 @@ def test_flush_saves_graph(db_path):
 
 
 def test_flush_on_empty_buffer_is_noop(db_path, graph):
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted()
         obs = Observer(graph, db_path=db_path, backend="ollama")
         obs.flush()
@@ -105,7 +105,7 @@ def test_flush_on_empty_buffer_is_noop(db_path, graph):
 # --- _write (extraction results) ---
 
 def test_write_creates_nodes_from_extraction(db_path, graph):
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted([
             _node_extract("Michael prefers local-first AI", "PREFERENCE"),
         ])
@@ -118,7 +118,7 @@ def test_write_creates_nodes_from_extraction(db_path, graph):
 
 
 def test_write_skips_low_confidence_nodes(db_path, graph):
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted([
             _node_extract("vague maybe fact", confidence=0.5),
         ])
@@ -132,7 +132,7 @@ def test_write_skips_low_confidence_nodes(db_path, graph):
 
 
 def test_write_accepts_high_confidence_nodes(db_path, graph):
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted([
             _node_extract("definite clear fact", confidence=0.95),
         ])
@@ -154,7 +154,7 @@ def test_write_creates_edges_between_nodes(db_path, graph):
               "target_content": "FastAPI framework",
               "type": "USES", "weight": 0.8}]
 
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted(nodes, edges)
         obs = Observer(graph, db_path=db_path, threshold=1, backend="ollama")
         obs.add_turn("user", "AllergyFind uses FastAPI")
@@ -166,7 +166,7 @@ def test_write_creates_edges_between_nodes(db_path, graph):
 
 
 def test_write_handles_llm_error_gracefully(db_path, graph):
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = {"_error": "model not found"}
         obs = Observer(graph, db_path=db_path, threshold=1, backend="ollama")
         obs.add_turn("user", "something")  # should not raise
@@ -176,7 +176,7 @@ def test_write_handles_llm_error_gracefully(db_path, graph):
 
 
 def test_write_handles_unknown_node_type(db_path, graph):
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted([
             {"type": "UNKNOWN_TYPE", "content": "some fact", "confidence": 0.9, "tags": []}
         ])
@@ -217,7 +217,7 @@ def test_find_similar_reinforces_existing_node_on_duplicate(db_path, graph):
     )
     before = existing.activation_count
 
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted([
             _node_extract(
                 "Michael Martin uses Python to build FastAPI backends for the AllergyFind local platform",
@@ -236,7 +236,7 @@ def test_find_similar_reinforces_existing_node_on_duplicate(db_path, graph):
 # --- openai backend ---
 
 def test_observer_uses_openai_compat_backend(db_path, graph):
-    with patch("dory.pipeline.observer._call_openai_compat") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_openai_compat") as mock_llm:
         mock_llm.return_value = _extracted([_node_extract("some fact")])
         obs = Observer(graph, db_path=db_path, threshold=1,
                        backend="openai", base_url="http://localhost:8000")
@@ -247,14 +247,14 @@ def test_observer_uses_openai_compat_backend(db_path, graph):
     assert len(graph.all_nodes()) == 1
 
 
-# --- provenance (dory.erasure depends on this link) ---
+# --- provenance (corrigenda.erasure depends on this link) ---
 
 def test_extracted_node_records_source_observations(db_path, graph):
     """
     Nodes must record which raw turns produced them. Without this link, erasing
     a node cannot find the originating turn and the text survives the erasure.
     """
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted([_node_extract("Michael uses FastAPI")])
         obs = Observer(graph, db_path=db_path, threshold=2, backend="ollama")
         obs.add_turn("user", "I build my backends with FastAPI these days")
@@ -271,7 +271,7 @@ def test_extracted_node_records_source_observations(db_path, graph):
 
 def test_reinforced_node_accumulates_provenance(db_path, graph):
     """A node reinforced across turns derives from all of them."""
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("corrigenda.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = _extracted([_node_extract("Michael uses FastAPI")])
         obs = Observer(graph, db_path=db_path, threshold=2, backend="ollama")
         obs.add_turn("user", "I use FastAPI")

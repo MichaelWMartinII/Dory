@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run LongMemEval benchmark against Dory.
+# Run LongMemEval benchmark against Corrigenda.
 #
 # Usage:
 #   ./run_benchmark.sh                                       # full 500q, Haiku
