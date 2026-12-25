@@ -259,6 +259,9 @@ def save(data: dict, path: Path = DEFAULT_GRAPH_PATH) -> None:
                  created_at, last_activated, activation_count, decay_rate)
             VALUES (?,?,?,?,?,?,?,?,?)
             ON CONFLICT(id) DO UPDATE SET
+                source_id=excluded.source_id,
+                target_id=excluded.target_id,
+                type=excluded.type,
                 weight=excluded.weight,
                 last_activated=excluded.last_activated,
                 activation_count=excluded.activation_count
@@ -284,6 +287,84 @@ def save(data: dict, path: Path = DEFAULT_GRAPH_PATH) -> None:
         )
 
     conn.commit()
+
+
+def node_row(n: dict) -> dict:
+    """A Node.to_dict() as the nodes table stores it."""
+    return n | {
+        "is_core": int(n["is_core"]),
+        "tags": json.dumps(n["tags"]),
+        "metadata": json.dumps(n["metadata"]),
+    }
+
+
+def _insert(conn: sqlite3.Connection, table: str, rows: list[dict]) -> None:
+    if rows:
+        cols = list(rows[0])
+        conn.executemany(
+            f"INSERT INTO {table} ({','.join(cols)}) VALUES ({','.join(':' + c for c in cols)})", rows
+        )
+
+
+def _update(conn: sqlite3.Connection, table: str, rows: list[dict]) -> None:
+    """Write only the columns each row carries. A row that is gone stays gone."""
+    groups: dict[tuple, list[dict]] = {}
+    for row in rows:
+        groups.setdefault(tuple(c for c in row if c != "id"), []).append(row)
+    for cols, group in groups.items():
+        sets = {c: f":{c}" for c in cols}
+        if "superseded_at" in sets:
+            sets["superseded_at"] = "COALESCE(:superseded_at, superseded_at)"
+        if "zone" in sets:
+            # A caller that does not know a fact was superseded cannot revive it.
+            sets["zone"] = ("CASE WHEN superseded_at IS NOT NULL AND :superseded_at IS NULL"
+                            " THEN zone ELSE :zone END")
+        conn.executemany(
+            f"UPDATE {table} SET {','.join(f'{c}={v}' for c, v in sets.items())} WHERE id=:id", group
+        )
+
+
+def _delete(conn: sqlite3.Connection, table: str, ids: list[str]) -> None:
+    for i in range(0, len(ids), 500):
+        chunk = ids[i:i + 500]
+        conn.execute(f"DELETE FROM {table} WHERE id IN ({','.join('?' * len(chunk))})", chunk)
+
+
+def save_changes(
+    path: Path,
+    nodes: tuple[list[dict], list[dict]],
+    edges: tuple[list[dict], list[dict]],
+    deleted_node_ids: list[str],
+    deleted_edge_ids: list[str],
+) -> None:
+    """
+    Write one Graph's changes in a single transaction.
+
+    ``nodes`` and ``edges`` are (new rows, changed rows); a changed row holds
+    its id and the changed columns only (``zone`` comes with ``superseded_at``).
+    The search index is touched only for rows whose text or tags changed.
+    """
+    conn = _connect(path)
+    with conn:
+        _delete(conn, "edges", deleted_edge_ids)
+        _delete(conn, "nodes", deleted_node_ids)
+        _insert(conn, "nodes", nodes[0])
+        _insert(conn, "edges", edges[0])
+        _update(conn, "nodes", nodes[1])
+        _update(conn, "edges", edges[1])
+
+        retagged = [r["id"] for r in nodes[1] if "content" in r or "tags" in r]
+        _delete(conn, "nodes_fts", deleted_node_ids + retagged)
+        fresh = [r["id"] for r in nodes[0]] + retagged
+        for i in range(0, len(fresh), 500):
+            chunk = fresh[i:i + 500]
+            rows = conn.execute(
+                f"SELECT id, content, tags FROM nodes WHERE id IN ({','.join('?' * len(chunk))})", chunk
+            ).fetchall()
+            conn.executemany(
+                "INSERT INTO nodes_fts (id, content, tags) VALUES (?,?,?)",
+                [(r["id"], r["content"], " ".join(json.loads(r["tags"] or "[]"))) for r in rows],
+            )
 
 
 _FTS_SPECIAL = re.compile(r'["()*:^{}+]')

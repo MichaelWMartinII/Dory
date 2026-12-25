@@ -33,3 +33,9 @@ def parse_llm_json(raw: str | None) -> dict | None:
         except json.JSONDecodeError:
             return None
     return parsed if isinstance(parsed, dict) else None
+
+
+def response_text(resp) -> str:
+    """The text of an Anthropic reply. Models that think put a block without
+    text first, so the first block is not always the answer."""
+    return "".join(t for t in (getattr(b, "text", None) for b in resp.content) if isinstance(t, str))

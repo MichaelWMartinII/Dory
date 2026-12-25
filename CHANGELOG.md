@@ -1,6 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [1.4.0] — 2026-12-25
+
+### Upgrading
+- Restart `dory serve`, reload the browser extension, and paste the key from
+  `~/.dory/serve.key` into its options. Scripts that call the API need the
+  `Authorization` header.
+- The docs used to name `~/.dory/engram.db`, while the real default is
+  `~/.dory/dory.db`. They now match. If you set a path, keep it.
 
 ### Security
 - **`dory serve` now needs an access key.** Any website open in your browser
@@ -9,9 +16,45 @@
   `~/.dory/serve.key`; send it as `Authorization: Bearer <key>`, or set
   `DORY_SERVE_KEY`. `/health` stays open but no longer shows the database path.
 - Web pages can no longer read responses (the wildcard CORS header is gone).
+- **Saving memories from browser chats is off until you turn it on.** The old
+  "auto-extract" option was ignored. Because saving never worked (below), no
+  chat was sent anywhere, but fixing one without the other would have sent
+  every chat for extraction, even with the option off.
 
-**To upgrade:** restart `dory serve`, reload the browser extension, and paste
-the key into its options. Add the header to any scripts that call the API.
+### Fixed — corrections
+- **A short fact with a new value now replaces the old one when it is
+  written.** "The API rate limit is 100 requests" then "… 250 requests" used
+  to keep both until `consolidate`, and a moved deadline (June 30 to
+  September 30, Q2 to Q3) was never resolved. The value has to follow a verb
+  such as "is" or "has", so "Room 101 has a projector" does not replace
+  "Room 102 has a projector". Events are replaced only when they state a plan,
+  such as a deadline.
+- A longer fact that differed only in a month was treated as a repeat and
+  dropped. It is now stored as a correction.
+- Consolidation no longer merges two facts that differ only in a value.
+
+### Fixed — storage
+- **Saving writes only what changed.** A program that had the memory open could
+  undo an edit made by another one, or bring back a memory erased by it.
+- Links moved to the surviving copy when duplicates were merged were not
+  saved, so they were lost on the next load.
+- Faster on large graphs. With 20,000 memories a query went from about 2.8 s to
+  0.03 s and a save from 0.6 s to 0.2 s, not counting the time to open the file.
+
+### Fixed — server, extension and MCP
+- `POST /observe`, `/update` and `/ingest` rejected every request with a 422.
+- `/ingest` ignored the Anthropic key and tried a local Ollama model. It also
+  reported success when extraction failed; that is now a 502.
+- The extension saves once per reply instead of once per streamed piece, and
+  its "show panel automatically" option works. It read ChatGPT's message box in
+  a way that fails when the box is not a plain text field.
+- `dory-mcp` runs on `mcp` 2.x as well as 1.x. With 2.x it failed to start.
+- Extraction and the benchmark scripts read replies from models that think
+  before they answer.
+
+### Changed
+- The LongMemEval harness no longer tells the answerer each question's type.
+  `--question-type-hints` restores that.
 
 ## [1.3.0] — 2026-11-03
 

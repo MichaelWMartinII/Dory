@@ -35,7 +35,7 @@ At a high level, Dory has five layers:
 ## Storage Layer
 
 The backing store is a single SQLite database, defaulting to
-`~/.dory/engram.db`.
+`~/.dory/dory.db`.
 
 Defined in `dory/store.py`, the schema includes:
 
@@ -50,7 +50,8 @@ Important storage properties:
 - SQLite runs in WAL mode so readers do not block writers.
 - Connections are cached per thread because `Observer` can extract in parallel.
 - FTS5 is always available; vector search is optional.
-- The graph is loaded into memory and persisted back to SQLite on save.
+- The graph is loaded into memory. A save writes only the columns that changed
+  since it was loaded, so two processes do not overwrite each other's edits.
 
 ## Data Model
 

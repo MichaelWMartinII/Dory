@@ -29,7 +29,8 @@ from ..graph import Graph
 from ..schema import NodeType, EdgeType, new_id, now_iso
 from .. import store, session as _session
 from ..sanitize import sanitize_node_content
-from .llm_util import LLM_TIMEOUT, parse_llm_json
+from ..values import value_changed
+from .llm_util import LLM_TIMEOUT, parse_llm_json, response_text
 
 logger = logging.getLogger(__name__)
 
@@ -222,7 +223,7 @@ def _call_anthropic(turns_text: str, model: str, api_key: str, session_date: str
                 {"role": "user", "content": _user_message(turns_text, session_date)}
             ],
         )
-        return parse_llm_json(resp.content[0].text) or {"_error": "JSON parse failed"}
+        return parse_llm_json(response_text(resp)) or {"_error": "JSON parse failed"}
     except Exception as e:
         return {"_error": str(e)}
 
@@ -526,7 +527,8 @@ class Observer:
 
             # Avoid duplicating very similar content (simple dedup)
             existing = self._find_similar(content)
-            if existing:
+            # Same words, new value: a correction, which observe_many handles.
+            if existing and not value_changed(existing.content, content):
                 self._merge_into(existing, nd, source_obs_ids, reinforce=True)
                 content_to_id[content] = existing.id
                 self._stats["nodes_written"] += 1
@@ -709,7 +711,7 @@ class Observer:
                     system=_IMPLICIT_PREF_SYSTEM,
                     messages=[{"role": "user", "content": f"Facts:\n{facts}"}],
                 )
-                raw = parse_llm_json(resp.content[0].text)
+                raw = parse_llm_json(response_text(resp))
             elif self.backend == "openai":
                 import httpx
                 r = httpx.post(

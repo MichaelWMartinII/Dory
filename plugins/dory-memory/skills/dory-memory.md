@@ -7,7 +7,7 @@ Use `Dory` as shared persistent memory across Codex and Claude Code sessions.
 Default to the same database path Claude Code uses:
 
 ```bash
-export DORY_DB_PATH="${DORY_DB_PATH:-$HOME/.dory/engram.db}"
+export DORY_DB_PATH="${DORY_DB_PATH:-$HOME/.dory/dory.db}"
 ```
 
 If the current repo defines a different explicit path for team use, prefer that.

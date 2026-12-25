@@ -11,7 +11,11 @@ import os
 from pathlib import Path
 
 from importlib.metadata import version as _pkg_version
-from mcp.server.fastmcp import FastMCP
+
+try:
+    from mcp.server.mcpserver import MCPServer          # mcp 2.x
+except ImportError:
+    from mcp.server.fastmcp import FastMCP as MCPServer  # mcp 1.x
 
 from .graph import Graph
 from .schema import NodeType
@@ -35,7 +39,7 @@ try:
 except Exception:
     _version = "0.0.0"
 
-mcp = FastMCP(
+mcp = MCPServer(
     "Dory Memory",
     instructions=(
         "Dory is persistent memory for AI agents. "

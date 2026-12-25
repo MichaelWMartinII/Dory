@@ -75,6 +75,24 @@ def load_key() -> str:
     return key
 
 
+# These stay at module level: FastAPI cannot resolve the annotations of a class
+# defined inside create_app, and would read the body as a query parameter.
+class ObserveRequest(BaseModel):
+    content: str
+    node_type: str = "CONCEPT"
+
+
+class UpdateRequest(BaseModel):
+    id: str
+    content: str
+
+
+class IngestRequest(BaseModel):
+    user_turn: str
+    assistant_turn: str = ""
+    session_id: str = ""
+
+
 def create_app(key: str | None = None) -> FastAPI:
     expected = f"Bearer {key or load_key()}".encode()
 
@@ -92,23 +110,6 @@ def create_app(key: str | None = None) -> FastAPI:
     app = FastAPI(
         title="Dory Memory API", version=_version, dependencies=[Depends(require_key)]
     )
-
-    # ------------------------------------------------------------------
-    # Models
-    # ------------------------------------------------------------------
-
-    class ObserveRequest(BaseModel):
-        content: str
-        node_type: str = "CONCEPT"
-
-    class UpdateRequest(BaseModel):
-        id: str
-        content: str
-
-    class IngestRequest(BaseModel):
-        user_turn: str
-        assistant_turn: str = ""
-        session_id: str = ""
 
     # ------------------------------------------------------------------
     # Routes
@@ -178,7 +179,8 @@ def create_app(key: str | None = None) -> FastAPI:
     def ingest(req: IngestRequest):
         """
         Run Observer extraction on a conversation turn pair.
-        Useful for browser extension auto-extraction after each AI response.
+        Sends both turns to Anthropic, using $DORY_MODEL if it is set. The
+        browser extension calls this only when the user has turned it on.
         """
         from .pipeline.observer import Observer
 
@@ -192,6 +194,8 @@ def create_app(key: str | None = None) -> FastAPI:
 
         obs = Observer(
             graph=graph,
+            model=os.environ.get("DORY_MODEL", "claude-haiku-4-5-20251001"),
+            backend="anthropic",
             api_key=api_key,
             session_id=req.session_id or None,
             threshold=2,  # extract after both turns are buffered
@@ -202,7 +206,9 @@ def create_app(key: str | None = None) -> FastAPI:
             obs.add_turn("assistant", req.assistant_turn)
 
         result = obs.flush()
-        graph.save()
+        obs.close()
+        if result["errors"]:
+            raise HTTPException(status_code=502, detail="Extraction failed; see the server log")
         return {"nodes_extracted": result.get("nodes_written", 0)}
 
     @app.get("/stats")
