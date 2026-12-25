@@ -26,6 +26,8 @@ import sys
 import time
 from pathlib import Path
 
+from _reply import response_text, says_yes
+
 
 def get_anscheck_prompt(task: str, question: str, answer: str, response: str, abstention: bool = False) -> str:
     """Same prompts as the official LongMemEval evaluator."""
@@ -171,11 +173,11 @@ def evaluate_with_claude(
                 try:
                     resp = client.messages.create(
                         model=model,
-                        max_tokens=10,
+                        max_tokens=1024,
                         messages=[{"role": "user", "content": prompt}],
                     )
-                    eval_text = resp.content[0].text.strip().lower()
-                    label = "yes" in eval_text
+                    eval_text = response_text(resp)
+                    label = says_yes(eval_text)
                     break
                 except anthropic.RateLimitError:
                     wait = 2 ** attempt

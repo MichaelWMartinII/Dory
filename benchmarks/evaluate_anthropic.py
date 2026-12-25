@@ -19,6 +19,8 @@ import sys
 import anthropic
 import numpy as np
 
+from _reply import response_text, says_yes
+
 
 def get_anscheck_prompt(task: str, question: str, answer: str, response: str, abstention: bool = False) -> str:
     if not abstention:
@@ -105,11 +107,11 @@ def main() -> None:
             prompt = get_anscheck_prompt(qtype, q, ans, hyp, abstention)
             resp = client.messages.create(
                 model=args.model,
-                max_tokens=10,
+                max_tokens=1024,
                 messages=[{"role": "user", "content": prompt}],
             )
-            eval_response = resp.content[0].text.strip()
-            label = "yes" in eval_response.lower()
+            eval_response = response_text(resp).strip()
+            label = says_yes(eval_response)
 
             entry["autoeval_label"] = {"model": args.model, "label": label}
             logs.append(entry)

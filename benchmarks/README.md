@@ -17,6 +17,10 @@ These are the current benchmark entry points:
 `benchmarks/eval_and_compare.sh` was removed on 2026-03-29 because it referenced
 missing `v0.2` files and was no longer runnable as checked in.
 
+The answerer no longer sees each question's type, because a real user's question
+has no such label. Pass `--question-type-hints` to `longmemeval.py` to run it the
+way the published v1.0 score was measured.
+
 ## Historical material
 
 Items under `benchmarks/archive/` are preserved for comparison and audit trails.

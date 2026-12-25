@@ -12,6 +12,8 @@ from pathlib import Path
 from collections import defaultdict
 import anthropic
 
+from _reply import response_text, says_yes
+
 JUDGE_MODEL = "claude-haiku-4-5-20251001"
 
 TEMPLATES = {
@@ -71,10 +73,10 @@ def judge(client: anthropic.Anthropic, q: str, a: str, h: str, qtype: str, is_ab
     prompt = tmpl.format(q=q, a=a, h=h)
     resp = client.messages.create(
         model=JUDGE_MODEL,
-        max_tokens=10,
+        max_tokens=1024,
         messages=[{"role": "user", "content": prompt}],
     )
-    return "yes" in resp.content[0].text.strip().lower()
+    return says_yes(response_text(resp))
 
 
 def main() -> None:
