@@ -2,7 +2,7 @@
 
 Captain Cuttle was called Dory until version 2.0. Entries below that keep the old name.
 
-## [2.0.0] — unreleased
+## [2.0.0] — 2026-12-26
 
 ### Renamed
 - **Dory is now Captain Cuttle.** He is the old sailor in Dickens'
