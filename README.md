@@ -294,9 +294,9 @@ recordamur visualize
 
 This opens your memory as a map in the browser. Ask it a question and watch which facts it finds and how it reached them, or drag the date back to see what it knew then. Corrections are highlighted above the value they replaced.
 
-**[Try it with a made-up memory →](https://michaelwmartinii.github.io/Dory/demo.html)**
+**[Try it with a made-up memory →](https://michaelwmartinii.github.io/Recordamur/demo.html)**
 
-![The Recordamur map: facts joined by lines, with old versions crossed out](https://raw.githubusercontent.com/MichaelWMartinII/Dory/main/docs/graph.png)
+![The Recordamur map: facts joined by lines, with old versions crossed out](https://raw.githubusercontent.com/MichaelWMartinII/Recordamur/main/docs/graph.png)
 
 The map is a single HTML file. It works offline and loads nothing from the web.
 

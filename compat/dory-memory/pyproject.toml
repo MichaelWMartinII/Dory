@@ -28,7 +28,7 @@ dory = "dory._commands:cli"
 dory-mcp = "dory._commands:mcp"
 
 [project.urls]
-Homepage = "https://github.com/MichaelWMartinII/Dory"
+Homepage = "https://github.com/MichaelWMartinII/Recordamur"
 
 [tool.setuptools]
 packages = ["dory"]

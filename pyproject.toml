@@ -41,9 +41,9 @@ recordamur = "recordamur_cli:main"
 recordamur-mcp = "recordamur_mcp:main"
 
 [project.urls]
-Homepage = "https://github.com/MichaelWMartinII/Dory"
-Repository = "https://github.com/MichaelWMartinII/Dory"
-Issues = "https://github.com/MichaelWMartinII/Dory/issues"
+Homepage = "https://github.com/MichaelWMartinII/Recordamur"
+Repository = "https://github.com/MichaelWMartinII/Recordamur"
+Issues = "https://github.com/MichaelWMartinII/Recordamur/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]

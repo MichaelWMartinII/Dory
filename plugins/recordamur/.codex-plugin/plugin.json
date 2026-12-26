@@ -7,8 +7,8 @@
     "email": "Michael.WMartin91@gmail.com",
     "url": "https://github.com/MichaelWMartinII"
   },
-  "homepage": "https://github.com/MichaelWMartinII/Dory",
-  "repository": "https://github.com/MichaelWMartinII/Dory",
+  "homepage": "https://github.com/MichaelWMartinII/Recordamur",
+  "repository": "https://github.com/MichaelWMartinII/Recordamur",
   "license": "Apache-2.0",
   "keywords": ["memory", "agent", "codex", "mcp", "sqlite"],
   "skills": "./skills/",
@@ -19,9 +19,9 @@
     "developerName": "Michael Martin",
     "category": "Productivity",
     "capabilities": ["Interactive", "Write"],
-    "websiteURL": "https://github.com/MichaelWMartinII/Dory",
-    "privacyPolicyURL": "https://github.com/MichaelWMartinII/Dory/blob/main/SECURITY.md",
-    "termsOfServiceURL": "https://github.com/MichaelWMartinII/Dory/blob/main/LICENSE",
+    "websiteURL": "https://github.com/MichaelWMartinII/Recordamur",
+    "privacyPolicyURL": "https://github.com/MichaelWMartinII/Recordamur/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/MichaelWMartinII/Recordamur/blob/main/LICENSE",
     "defaultPrompt": [
       "Load the current Recordamur project memory.",
       "Store this decision in Recordamur memory.",

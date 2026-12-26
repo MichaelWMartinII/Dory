@@ -247,7 +247,7 @@ def main():
     pip install recordamur[ollama]          # + LLM extraction
     pip install recordamur[full]            # + vector search
 
-  GitHub: https://github.com/MichaelWMartinII/Dory
+  GitHub: https://github.com/MichaelWMartinII/Recordamur
 {'─' * W}
 """)
 
