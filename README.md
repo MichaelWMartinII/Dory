@@ -723,11 +723,14 @@ Benchmark caveats:
 
 ---
 
-## Current priorities
+## Not built yet
 
-- **Automatic expiry** — `recordamur forget` erases on demand; erasing automatically after N consolidation cycles in the expired zone is not yet wired up.
-- **Privacy layer** — `privacy_level` field on Node (`default` / `private` / `sensitive`) to mark content for shorter retention. Erasure and receipts are done; classification is not.
-- **v2.0 unified retrieval** — replace heuristic routing with spreading activation → top-k → single LLM reasoning step. Required to break the ~85% benchmark ceiling.
+- **Browser sign-in for a team server.** Clients that only support OAuth can't connect today.
+- **Roles.** Everyone with a key can read and change everything.
+- **Speed on large memories.** The graph is read from disk on every request.
+- **A new benchmark run.** The scores above are from before search was rewritten.
+- **Automatic expiry.** `recordamur forget` erases on demand. Nothing is erased on a schedule.
+- **Private and sensitive labels** on facts, for shorter retention.
 
 ---
 

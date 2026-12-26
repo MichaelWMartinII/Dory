@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "recordamur"
 version = "2.0.0"
-description = "Agent memory with graph-based spreading activation retrieval, corrections that replace what they correct, and provable forgetting."
+description = "Shared memory for coding agents: an MCP server over one SQLite file, with a name and a history on every fact."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Michael Martin" }]
 requires-python = ">=3.11"
-keywords = ["agent", "memory", "llm", "ai", "graph", "local", "rag"]
+keywords = ["agent", "memory", "llm", "ai", "graph", "local", "mcp", "team"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
