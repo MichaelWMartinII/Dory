@@ -1,38 +1,5 @@
 # Changelog
 
-Corrigenda was called Dory until version 2.0. Entries below that keep the old name.
-
-## [2.0.0] — unreleased
-
-### Renamed
-- **Dory is now Corrigenda.** Corrigenda is the list of corrections printed in a
-  book, which is what this does with facts. The package is `corrigenda`, the
-  main class is `Memory`, and the commands are `corrigenda` and `corrigenda-mcp`.
-- The MCP tools are named `memory_query`, `memory_get` and so on.
-- `MemoryAdapter` and `MemoryNode` replace `DoryMemoryAdapter` and
-  `DoryMemoryNode`. Their `.dory` property is now `.memory`.
-- JSON-LD exports use a `corrigenda:` prefix. Older exports still import.
-
-### Upgrading from Dory
-- Memories in `~/.dory` are used where they are. Nothing is moved or copied.
-- `DORY_*` settings still work. A `CORRIGENDA_*` setting wins if both are set.
-- `dory-memory` 2.0 installs Corrigenda and keeps the old import, commands and
-  MCP tool names working.
-- The browser extension's panel shortcut has a new name inside the browser, so
-  set it again if you had changed it.
-
-### Changed
-- **The graph view is new.** Facts are shown as sentences, you can ask it any
-  question and see how each answer was reached, and a date slider shows what was
-  known on any day. A correction is written in above the value it replaced.
-- It is one file that works offline. It used to need D3 from the web, and showed
-  a plain list without it. `--remote-assets`, `--archived` and `allow_remote_js`
-  are accepted but no longer do anything.
-
-### Fixed
-- `Memory()` ignored the database path setting and always used the default
-  file, while the command line and servers used the setting.
-
 ## [1.4.0] — 2026-12-25
 
 ### Upgrading

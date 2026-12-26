@@ -1,7 +1,7 @@
 """Tests for store.py — SQLite persistence layer."""
 import pytest
-from corrigenda import store
-from corrigenda.schema import now_iso, new_id
+from dory import store
+from dory.schema import now_iso, new_id
 
 
 # --- load / save ---

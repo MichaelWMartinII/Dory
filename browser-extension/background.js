@@ -1,7 +1,7 @@
 /**
- * Corrigenda — Background Service Worker
+ * Dory Memory — Background Service Worker
  *
- * Handles all API calls to the local Corrigenda REST server.
+ * Handles all API calls to the local Dory REST server.
  * Content scripts send messages here; we make the fetch() calls
  * (content scripts can't hit localhost directly in some configurations).
  */
@@ -23,7 +23,7 @@ async function getServerKey() {
   });
 }
 
-async function corrigendaFetch(path, options = {}) {
+async function doryFetch(path, options = {}) {
   const base = await getServerUrl();
   const key = await getServerKey();
   try {
@@ -48,24 +48,24 @@ async function corrigendaFetch(path, options = {}) {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   switch (msg.type) {
-    case "CORRIGENDA_HEALTH":
-      corrigendaFetch("/health").then(sendResponse);
+    case "DORY_HEALTH":
+      doryFetch("/health").then(sendResponse);
       return true;
 
-    case "CORRIGENDA_QUERY":
-      corrigendaFetch(`/query?topic=${encodeURIComponent(msg.topic)}&reference_date=${msg.referenceDate || ""}`)
+    case "DORY_QUERY":
+      doryFetch(`/query?topic=${encodeURIComponent(msg.topic)}&reference_date=${msg.referenceDate || ""}`)
         .then(sendResponse);
       return true;
 
-    case "CORRIGENDA_OBSERVE":
-      corrigendaFetch("/observe", {
+    case "DORY_OBSERVE":
+      doryFetch("/observe", {
         method: "POST",
         body: JSON.stringify({ content: msg.content, node_type: msg.nodeType || "CONCEPT" }),
       }).then(sendResponse);
       return true;
 
-    case "CORRIGENDA_INGEST":
-      corrigendaFetch("/ingest", {
+    case "DORY_INGEST":
+      doryFetch("/ingest", {
         method: "POST",
         body: JSON.stringify({
           user_turn: msg.userTurn,
@@ -75,8 +75,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }).then(sendResponse);
       return true;
 
-    case "CORRIGENDA_STATS":
-      corrigendaFetch("/stats").then(sendResponse);
+    case "DORY_STATS":
+      doryFetch("/stats").then(sendResponse);
       return true;
 
     default:
@@ -86,10 +86,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 // Keyboard shortcut → toggle panel
 chrome.commands.onCommand.addListener((command) => {
-  if (command === "toggle-corrigenda") {
+  if (command === "toggle-dory") {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (tabs[0]) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: "CORRIGENDA_TOGGLE" });
+        chrome.tabs.sendMessage(tabs[0].id, { type: "DORY_TOGGLE" });
       }
     });
   }

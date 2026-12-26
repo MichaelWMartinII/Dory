@@ -1,7 +1,7 @@
 """Tests for graph.py — Graph CRUD and salience computation."""
 import pytest
-from corrigenda.graph import Graph
-from corrigenda.schema import NodeType, EdgeType, ZONE_ACTIVE, ZONE_ARCHIVED
+from dory.graph import Graph
+from dory.schema import NodeType, EdgeType, ZONE_ACTIVE, ZONE_ARCHIVED
 
 
 # --- add_node ---

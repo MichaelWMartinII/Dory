@@ -1,11 +1,11 @@
 """Telling a changed value from a different fact."""
 import pytest
 
-from corrigenda.graph import Graph
-from corrigenda.pipeline.reflector import Reflector
-from corrigenda.schema import NodeType, ZONE_ACTIVE, ZONE_ARCHIVED
-from corrigenda.session import observe
-from corrigenda.values import corrects, value_changed
+from dory.graph import Graph
+from dory.pipeline.reflector import Reflector
+from dory.schema import NodeType, ZONE_ACTIVE, ZONE_ARCHIVED
+from dory.session import observe
+from dory.values import corrects, value_changed
 
 
 @pytest.mark.parametrize("old, new", [

@@ -1,6 +1,6 @@
 """Tests for schema.py — Node/Edge dataclasses and helpers."""
 import pytest
-from corrigenda.schema import (
+from dory.schema import (
     Node, Edge, NodeType, EdgeType,
     now_iso, new_id,
     ZONE_ACTIVE, ZONE_ARCHIVED, ZONE_EXPIRED,

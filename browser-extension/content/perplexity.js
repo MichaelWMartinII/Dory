@@ -1,5 +1,5 @@
 /**
- * Corrigenda — perplexity.ai content script
+ * Dory Memory — perplexity.ai content script
  */
 (function () {
   const INPUT_SELECTOR = "textarea[placeholder]";
@@ -20,8 +20,8 @@
       if (!turns.length) return;
       const last = turns[turns.length - 1];
       const text = last.innerText.trim();
-      if (text && lastUserTurn && text !== window.__corrigendaLastResponse) {
-        window.__corrigendaLastResponse = text;
+      if (text && lastUserTurn && text !== window.__doryLastResponse) {
+        window.__doryLastResponse = text;
         callback({ userTurn: lastUserTurn, assistantTurn: text });
       }
     }).observe(document.body, { childList: true, subtree: true });
@@ -34,7 +34,7 @@
     }, true);
   }
 
-  window.CorrigendaBase.init({
+  window.DoryBase.init({
     getInputText,
     onResponse: watchResponses,
     sessionId: () => SESSION_ID,

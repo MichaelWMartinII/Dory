@@ -1,7 +1,7 @@
 """Tests for pipeline/reflector.py — deduplication and supersession."""
 import pytest
-from corrigenda.pipeline.reflector import Reflector
-from corrigenda.schema import NodeType, EdgeType, ZONE_ACTIVE, ZONE_ARCHIVED, now_iso
+from dory.pipeline.reflector import Reflector
+from dory.schema import NodeType, EdgeType, ZONE_ACTIVE, ZONE_ARCHIVED, now_iso
 
 
 # --- find_near_duplicates ---
@@ -197,7 +197,7 @@ def test_reflector_run_on_empty_graph_returns_zeros(graph):
 
 
 def test_reflector_run_saves_graph(db_path):
-    from corrigenda.graph import Graph
+    from dory.graph import Graph
     g = Graph(path=db_path)
     g.add_node(NodeType.CONCEPT, "standalone node")
 
@@ -214,7 +214,7 @@ def test_reflector_run_saves_graph(db_path):
 # of them, which is how a renamed project and a replaced model stayed "true"
 # for months.
 
-from corrigenda.pipeline.reflector import (
+from dory.pipeline.reflector import (
     _containment, _is_contradiction, _is_substitution,
     _jaccard, _polarity_differs, _shared_subject,
 )

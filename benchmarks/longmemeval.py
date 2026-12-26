@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-LongMemEval benchmark runner for Corrigenda.
+LongMemEval benchmark runner for Dory.
 
-Evaluates Corrigenda's memory retrieval on the LongMemEval dataset (ICLR 2025).
+Evaluates Dory's memory retrieval on the LongMemEval dataset (ICLR 2025).
 https://arxiv.org/abs/2410.10813
 
 Usage:
@@ -202,7 +202,7 @@ def _answer_openai(question: str, context: str, model: str, base_url: str, api_k
 
 def _answer_claude_code(question: str, context: str, question_type: str = "", question_date: str = "") -> str:
     """
-    Use `claude -p` with Corrigenda context injected as full prompt (prompt via stdin).
+    Use `claude -p` with Dory context injected as full prompt (prompt via stdin).
     Approach A: same context as other backends, but answered by the Claude Code CLI.
     """
     import subprocess
@@ -232,7 +232,7 @@ _MCP_TYPE_HINTS = {
     ),
     "multi-session": (
         "This question may require info from multiple conversations. "
-        "Call memory_query 2-3 times with different search terms to find all relevant instances. "
+        "Call dory_query 2-3 times with different search terms to find all relevant instances. "
         "For 'this year', 'last week', 'recently', 'past few months': use ONLY the REFERENCE DATE "
         "above — do not use the current calendar year."
     ),
@@ -259,19 +259,19 @@ def _answer_claude_code_mcp(
     question_date: str = "",
 ) -> str:
     """
-    Use `claude -p --strict-mcp-config` so Claude Code queries Corrigenda autonomously.
-    Approach B: the authentic test — Claude uses memory_query to retrieve its own memories.
+    Use `claude -p --strict-mcp-config` so Claude Code queries Dory autonomously.
+    Approach B: the authentic test — Claude uses dory_query to retrieve its own memories.
     """
     import json
     import subprocess
     import tempfile
 
-    corrigenda_mcp_script = str(Path(__file__).parent.parent / "corrigenda_mcp.py")
+    dory_mcp_script = str(Path(__file__).parent.parent / "dory_mcp.py")
     mcp_config = {
         "mcpServers": {
-            "corrigenda": {
+            "dory": {
                 "command": sys.executable,
-                "args": [corrigenda_mcp_script, "--db", str(db_path)],
+                "args": [dory_mcp_script, "--db", str(db_path)],
             }
         }
     }
@@ -296,8 +296,8 @@ def _answer_claude_code_mcp(
 
     system_prompt = (
         f"{date_line}"
-        "You have access to a Corrigenda memory graph containing someone's conversation history. "
-        "Call memory_query with relevant search terms to retrieve relevant memories. "
+        "You have access to a Dory memory graph containing someone's conversation history. "
+        "Call dory_query with relevant search terms to retrieve relevant memories. "
         "Treat retrieved memories as contextual hints — reference them when genuinely "
         "relevant to the question, but use your judgment. Do not force memories into "
         "the answer if they don't naturally apply. "
@@ -361,7 +361,7 @@ def run_item(
     base_url: str,
     api_key: str,
     verbose: bool = False,
-    use_corrigenda: bool = True,
+    use_dory: bool = True,
     no_session_summary: bool = False,
     no_session_node: bool = False,
     answer_backend: str | None = None,
@@ -371,15 +371,15 @@ def run_item(
     Process one LongMemEval item.
 
     Two modes:
-    - use_corrigenda=True  (default): feed sessions through Corrigenda Observer, query with
+    - use_dory=True  (default): feed sessions through Dory Observer, query with
                                 spreading activation, answer from retrieved context.
-    - use_corrigenda=False (--no-corrigenda): flatten all sessions into raw context and answer
+    - use_dory=False (--no-dory): flatten all sessions into raw context and answer
                                   directly. Useful as a baseline / cheaper run.
     """
-    from corrigenda.graph import Graph
-    from corrigenda.pipeline.observer import Observer
-    from corrigenda.pipeline.summarizer import Summarizer
-    from corrigenda import session
+    from dory.graph import Graph
+    from dory.pipeline.observer import Observer
+    from dory.pipeline.summarizer import Summarizer
+    from dory import session
 
     question_id = item.get("question_id") or item.get("id", "unknown")
     question = item.get("question", "")
@@ -409,7 +409,7 @@ def run_item(
         elif isinstance(session_data, dict):
             all_turns.append(session_data)
 
-    if use_corrigenda:
+    if use_dory:
         with tempfile.TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "bench.db"
             g = Graph(path=db_path)
@@ -492,7 +492,7 @@ def run_item(
                     summ.summarize_session(session_turns, session_date=session_date)
 
             # Synthesize behavioral preferences from repeated patterns across sessions
-            from corrigenda.pipeline.reflector import Reflector
+            from dory.pipeline.reflector import Reflector
             Reflector(g, db_path=db_path).run()
 
             context = session.query(question, g)
@@ -560,7 +560,7 @@ def run_item(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run Corrigenda against LongMemEval benchmark",
+        description="Run Dory against LongMemEval benchmark",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
@@ -579,8 +579,8 @@ def main() -> None:
                         choices=["ollama", "anthropic", "openai", "claude-code", "claude-code-mcp"],
                         help=(
                             "Override backend for answer generation only. "
-                            "claude-code: inject Corrigenda context, answer via `claude -p`. "
-                            "claude-code-mcp: Claude Code calls memory_query autonomously. "
+                            "claude-code: inject Dory context, answer via `claude -p`. "
+                            "claude-code-mcp: Claude Code calls dory_query autonomously. "
                             "Defaults to --backend if not set."
                         ))
     parser.add_argument("--base-url", default="http://localhost:11434",
