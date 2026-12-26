@@ -2,7 +2,7 @@
 
 Recordamur was called Dory until version 2.0. Entries below that keep the old name.
 
-## [Unreleased]
+## [2.0.1] — 2026-12-26
 
 ### Fixed
 - **Links no longer disappear.** A link lost weight every day it went unused
