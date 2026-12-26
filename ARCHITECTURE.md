@@ -1,6 +1,6 @@
-# Dory Architecture
+# Captain Cuttle Architecture
 
-`Dory` is a local-first memory system for AI agents. It stores semantic memory,
+`Captain Cuttle` is a local-first memory system for AI agents. It stores semantic memory,
 episodic traces, and retrieval metadata in a single SQLite database, then uses
 graph traversal plus query-specific routing to build context for an LLM.
 
@@ -10,7 +10,7 @@ today.
 
 ## Design Goals
 
-Dory is built around a few constraints:
+Captain Cuttle is built around a few constraints:
 
 1. Persistent memory should work without a server.
 2. Retrieval should preserve relationships, not just chunks.
@@ -21,7 +21,7 @@ Dory is built around a few constraints:
 
 ## System Overview
 
-At a high level, Dory has five layers:
+At a high level, Captain Cuttle has five layers:
 
 1. Storage: SQLite tables for nodes, edges, observations, compressed
    observations, and FTS5 indexes.
@@ -35,9 +35,9 @@ At a high level, Dory has five layers:
 ## Storage Layer
 
 The backing store is a single SQLite database, defaulting to
-`~/.dory/dory.db`.
+`~/.captaincuttle/captaincuttle.db`.
 
-Defined in `dory/store.py`, the schema includes:
+Defined in `captaincuttle/store.py`, the schema includes:
 
 - `nodes`: canonical memory records
 - `edges`: graph relationships between memories
@@ -57,7 +57,7 @@ Important storage properties:
 
 ### Node Types
 
-Current node types are defined in `dory/schema.py`:
+Current node types are defined in `captaincuttle/schema.py`:
 
 - `ENTITY`
 - `CONCEPT`
@@ -122,7 +122,7 @@ Nothing is deleted as part of normal forgetting. Zone changes are reversible.
 
 ## Graph Layer
 
-`dory/graph.py` implements the in-memory graph.
+`captaincuttle/graph.py` implements the in-memory graph.
 
 Responsibilities:
 
@@ -146,7 +146,7 @@ time labels.
 
 ### Seed Finding
 
-`dory/activation.py` finds initial seed nodes in three stages:
+`captaincuttle/activation.py` finds initial seed nodes in three stages:
 
 1. FTS5 BM25 search over node content and tags
 2. Optional vector KNN search if `sqlite-vec` and embeddings are available
@@ -187,9 +187,9 @@ duration hints are anchored to the question date rather than wall clock time.
 
 ### Query Routing
 
-Dory does not use one retrieval mode for every question.
+Captain Cuttle does not use one retrieval mode for every question.
 
-`dory/session.py` routes a query into one of four modes using deterministic
+`captaincuttle/session.py` routes a query into one of four modes using deterministic
 regex heuristics:
 
 - `graph`: stable facts, preferences, relationships
@@ -202,7 +202,7 @@ the question type.
 
 ### Episodic Retrieval
 
-For temporal and aggregation queries, Dory uses episodic memory instead of only
+For temporal and aggregation queries, Captain Cuttle uses episodic memory instead of only
 semantic nodes.
 
 Key mechanisms:
@@ -220,7 +220,7 @@ them into the prompt.
 
 ### Manual Observation
 
-Manual writes go through `session.observe()` or `DoryMemory.observe()`.
+Manual writes go through `session.observe()` or `Memory.observe()`.
 
 This path:
 
@@ -233,7 +233,7 @@ Manual writes are the simplest and most deterministic way to add memory.
 
 ### Automatic Extraction with Observer
 
-`dory/pipeline/observer.py` is the extraction engine.
+`captaincuttle/pipeline/observer.py` is the extraction engine.
 
 It buffers conversation turns, logs raw observations, and periodically calls an
 LLM to extract durable nodes and edges.
@@ -264,7 +264,7 @@ preservation.
 
 ## Prompt Construction
 
-`dory/pipeline/prefixer.py` builds context blocks with a split architecture:
+`captaincuttle/pipeline/prefixer.py` builds context blocks with a split architecture:
 
 - stable prefix: core memories plus top non-core high-salience facts
 - dynamic suffix: per-query retrieval and recent observations
@@ -280,9 +280,9 @@ meaningfully.
 
 ## Consolidation Pipeline
 
-`DoryMemory.flush()` ends a session by combining extraction and consolidation.
+`Memory.flush()` ends a session by combining extraction and consolidation.
 
-The consolidation pipeline currently runs through `dory/consolidation.py` and
+The consolidation pipeline currently runs through `captaincuttle/consolidation.py` and
 the pipeline modules it invokes.
 
 ### 1. Edge Decay and Pruning
@@ -301,7 +301,7 @@ the pipeline modules it invokes.
 
 ### 3. Node Zone Management
 
-`dory/pipeline/decayer.py` scores each node using:
+`captaincuttle/pipeline/decayer.py` scores each node using:
 
 - recency
 - frequency
@@ -313,7 +313,7 @@ Core memories get partial protection through lower archival thresholds.
 
 ### 4. Reflection
 
-`dory/pipeline/reflector.py` performs maintenance that changes the meaning of
+`captaincuttle/pipeline/reflector.py` performs maintenance that changes the meaning of
 the graph, not just its weights:
 
 - near-duplicate merge
@@ -341,7 +341,7 @@ counting.
 
 ### Python API
 
-`DoryMemory` in `dory/memory.py` is the main high-level API.
+`Memory` in `captaincuttle/memory.py` is the main high-level API.
 
 It exposes:
 
@@ -355,7 +355,7 @@ It exposes:
 
 ### CLI
 
-`dory_cli.py` exposes:
+`captaincuttle_cli.py` exposes:
 
 - `query`
 - `observe`
@@ -369,18 +369,18 @@ It exposes:
 `review-session` is specialized for Claude Code transcripts and runs them back
 through `Observer`.
 
-`visualize` now defaults to a local-only HTML fallback view. Remote D3.js is an
-explicit opt-in for the fully interactive graph.
+`visualize` writes one HTML file that holds the data and the view, and loads
+nothing from the web.
 
 ### MCP Server
 
-`dory/mcp_server.py` exposes five tools:
+`captaincuttle/mcp_server.py` exposes five tools:
 
-- `dory_query(topic, reference_date="")` — optional ISO date anchors duration hints
-- `dory_observe`
-- `dory_consolidate`
-- `dory_visualize`
-- `dory_stats`
+- `memory_query(topic, reference_date="")` — optional ISO date anchors duration hints
+- `memory_observe`
+- `memory_consolidate`
+- `memory_visualize`
+- `memory_stats`
 
 This is the bridge for Claude Code and other MCP-compatible clients.
 
@@ -423,7 +423,7 @@ This architecture makes a few deliberate tradeoffs:
 Current package layout:
 
 ```text
-dory/
+captaincuttle/
 ├── activation.py        # seed finding, spreading activation, serialization
 ├── consolidation.py     # top-level consolidation orchestration
 ├── graph.py             # in-memory graph model and salience

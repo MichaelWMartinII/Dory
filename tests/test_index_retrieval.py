@@ -1,6 +1,6 @@
 """Index-style retrieval: budgeted query, get, atomic observe, write-time dedup, update."""
-from dory import session
-from dory.schema import NodeType, EdgeType, ZONE_ARCHIVED
+from captaincuttle import session
+from captaincuttle.schema import NodeType, EdgeType, ZONE_ARCHIVED
 
 
 def _fill(graph, n=200):

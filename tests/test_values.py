@@ -1,11 +1,11 @@
 """Telling a changed value from a different fact."""
 import pytest
 
-from dory.graph import Graph
-from dory.pipeline.reflector import Reflector
-from dory.schema import NodeType, ZONE_ACTIVE, ZONE_ARCHIVED
-from dory.session import observe
-from dory.values import corrects, value_changed
+from captaincuttle.graph import Graph
+from captaincuttle.pipeline.reflector import Reflector
+from captaincuttle.schema import NodeType, ZONE_ACTIVE, ZONE_ARCHIVED
+from captaincuttle.session import observe
+from captaincuttle.values import corrects, value_changed
 
 
 @pytest.mark.parametrize("old, new", [

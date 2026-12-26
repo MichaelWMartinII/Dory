@@ -2,8 +2,8 @@
 import pytest
 from datetime import datetime, timezone, timedelta
 
-from dory import consolidation
-from dory.schema import NodeType, EdgeType
+from captaincuttle import consolidation
+from captaincuttle.schema import NodeType, EdgeType
 
 
 def _past_iso(days: float) -> str:
@@ -212,7 +212,7 @@ def test_run_prunes_weak_edges(graph):
 
 
 def test_run_saves_graph(db_path):
-    from dory.graph import Graph
+    from captaincuttle.graph import Graph
     g = Graph(path=db_path)
     n1 = g.add_node(NodeType.ENTITY, "X")
     n2 = g.add_node(NodeType.ENTITY, "Y")

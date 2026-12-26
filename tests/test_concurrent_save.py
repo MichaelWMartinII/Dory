@@ -1,10 +1,10 @@
 """Two programs with the same memory open, and saves that write only changes."""
 import pytest
 
-from dory import erasure, store
-from dory.graph import Graph
-from dory.pipeline.reflector import Reflector
-from dory.schema import EdgeType, NodeType, ZONE_ARCHIVED
+from captaincuttle import erasure, store
+from captaincuttle.graph import Graph
+from captaincuttle.pipeline.reflector import Reflector
+from captaincuttle.schema import EdgeType, NodeType, ZONE_ARCHIVED
 
 
 @pytest.fixture

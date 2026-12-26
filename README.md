@@ -1,15 +1,15 @@
-# Dory
+# Captain Cuttle
 
 Persistent memory for AI agents. Graph-based retrieval, principled forgetting, and a local SQLite-backed memory graph. No server required.
 
 ```bash
-pip install dory-memory
+pip install captaincuttle
 ```
 
 ```python
-from dory import DoryMemory
+from captaincuttle import Memory
 
-mem = DoryMemory()
+mem = Memory()
 mem.observe("The API rate limit is 100 requests per minute")
 mem.observe("The API rate limit is 250 requests per minute")
 
@@ -20,6 +20,12 @@ print(mem.query("what is the API rate limit?"))
 
 **Benchmark:** v1.0 scored 84.8% on LongMemEval (500-question oracle split, Haiku judge). Retrieval has been rewritten since and not re-run. See [Benchmark results](#benchmark-results) for what the number does and doesn't cover.
 
+## Coming from Dory?
+
+Captain Cuttle was called Dory until version 2.0. The new name comes from the sailor in Dickens' *Dombey and Son*, who says: "When found, make a note of." Your memories stay in `~/.dory`, and Captain Cuttle uses them there until you start a database of its own. `DORY_*` settings still work.
+
+`pip install -U dory-memory` installs Captain Cuttle and keeps `import dory`, the `dory` and `dory-mcp` commands and the old tool names working. To switch over, use the new names: `from captaincuttle import Memory`, `captaincuttle`, `captaincuttle-mcp`, and `memory_query` in place of `dory_query`.
+
 ---
 
 ## The problem
@@ -28,7 +34,7 @@ Every session, your agent starts from zero. Many systems that claim to "remember
 
 The deeper problem: naive context injection makes things *worse*. Research ([Chroma, 2025](https://research.trychroma.com/context-rot)) shows all major frontier models degrade starting at 500–750 tokens of context. Dumping everything into a prompt creates noise that degrades performance on the things that actually matter.
 
-## What Dory does
+## What Captain Cuttle does
 
 **Four memory types**
 
@@ -41,13 +47,13 @@ The deeper problem: naive context injection makes things *worse*. Research ([Chr
 
 **Spreading activation retrieval** — relevant memories can pull in connected memories through the graph. "payments API" activates "Stripe" activates "webhook handler" activates "retry logic" because those things co-occurred.
 
-**Cacheable prefix output** — Dory splits output into a *stable prefix* (unchanged until memory changes, enabling prompt cache hits) and a *dynamic suffix* (query-specific). This is designed to reduce prompt churn and make repeated agent calls cheaper.
+**Cacheable prefix output** — Captain Cuttle splits output into a *stable prefix* (unchanged until memory changes, enabling prompt cache hits) and a *dynamic suffix* (query-specific). This is designed to reduce prompt churn and make repeated agent calls cheaper.
 
 **Principled forgetting** — three decay zones: active, archived, expired. Scores based on recency + frequency + relevance. Archived memories are queryable for historical context ("what was true in January?"). Decay never deletes; it only changes visibility.
 
-**Provable erasure** — `dory forget` physically removes content from nodes, edges, the search index, and the raw conversation turns it was derived from, then writes a hash-chained receipt so the deletion can be verified later without retaining what was deleted.
+**Provable erasure** — `captaincuttle forget` physically removes content from nodes, edges, the search index, and the raw conversation turns it was derived from, then writes a hash-chained receipt so the deletion can be verified later without retaining what was deleted.
 
-**Bi-temporal conflict resolution** — when a fact changes, the old version is archived with a `SUPERSEDES` edge and a timestamp. Full provenance for every update. A restated fact with one new number or date is recognised as a correction when it is written; a reworded one is left for `consolidate`, or for you to settle with `dory update`.
+**Bi-temporal conflict resolution** — when a fact changes, the old version is archived with a `SUPERSEDES` edge and a timestamp. Full provenance for every update. A restated fact with one new number or date is recognised as a correction when it is written; a reworded one is left for `consolidate`, or for you to settle with `captaincuttle update`.
 
 **Zero-server stack** — single SQLite file. FTS5 for keyword search, adjacency tables for the graph. Works offline and stays easy to inspect locally.
 
@@ -56,9 +62,9 @@ The deeper problem: naive context injection makes things *worse*. Research ([Chr
 ## Quick start
 
 ```python
-from dory import DoryMemory
+from captaincuttle import Memory
 
-mem = DoryMemory()
+mem = Memory()
 
 # Add memories manually
 mem.observe("User is migrating the auth system from JWT to OAuth2", node_type="EVENT")
@@ -75,36 +81,33 @@ mem.observe("The migration deadline is end of Q3", node_type="EVENT")
 # End of session: consolidate, decay, promote core memories
 mem.consolidate()  # flush() is a kept alias
 
-# See your graph in the browser
+# See your memory as a map in the browser
 mem.visualize()
-# Or explicitly opt into the remote D3 interactive view
-mem.visualize(allow_remote_js=True)
 ```
 
 Or from the command line:
 
 ```bash
-dory visualize                    # local-only fallback view, no remote JS
-dory visualize --remote-assets    # full interactive D3 view
-dory show               # print stats + core memories
-dory query "topic"      # ranked index, one line per fact with an #id (--budget, --no-ids)
-dory get <id> [<id>…]   # full text and links of those facts
-dory update <id> "corrected fact"   # replace a fact; the old one is archived as history
-dory explain <node_id>  # provenance chain: what superseded it, what it supersedes
-dory tidy [--apply]     # split long memories written before 1.3 into small facts (--undo reverses)
+captaincuttle visualize          # open your memory as a map in the browser
+captaincuttle show               # print stats + core memories
+captaincuttle query "topic"      # ranked index, one line per fact with an #id (--budget, --no-ids)
+captaincuttle get <id> [<id>…]   # full text and links of those facts
+captaincuttle update <id> "corrected fact"   # replace a fact; the old one is archived as history
+captaincuttle explain <node_id>  # provenance chain: what superseded it, what it supersedes
+captaincuttle tidy [--apply]     # split long memories written before 1.3 into small facts (--undo reverses)
 ```
 
-**With auto-extraction** (Dory extracts memories from conversation turns automatically):
+**With auto-extraction** (Captain Cuttle extracts memories from conversation turns automatically):
 
 ```python
-mem = DoryMemory(extract_model="qwen3:8b")                  # local via Ollama (5 GB)
-mem = DoryMemory(extract_model="qwen3:14b")                 # local via Ollama (9 GB, better quality)
-mem = DoryMemory(                                           # Claude
+mem = Memory(extract_model="qwen3:8b")                  # local via Ollama (5 GB)
+mem = Memory(extract_model="qwen3:14b")                 # local via Ollama (9 GB, better quality)
+mem = Memory(                                           # Claude
     extract_model="claude-haiku-4-5-20251001",
     extract_backend="anthropic",
     extract_api_key="sk-ant-...",
 )
-mem = DoryMemory(                                           # GPT / Grok / any compat
+mem = Memory(                                           # GPT / Grok / any compat
     extract_model="gpt-4o-mini",
     extract_backend="openai",
     extract_api_key="sk-...",
@@ -122,36 +125,35 @@ messages = result.as_openai_messages(user_query)      # OpenAI / compat
 
 ### MCP server
 
-`dory-mcp` is a standard MCP stdio server. It works with any MCP-compatible agent tool.
+`captaincuttle-mcp` is a standard MCP stdio server. It works with any MCP-compatible agent tool.
 
 ```bash
-pip install 'dory-memory[mcp]'
-which dory-mcp   # note this path — you'll need it below
+pip install 'captaincuttle[mcp]'
+which captaincuttle-mcp   # note this path — you'll need it below
 ```
 
-The `--db` path defaults to `~/.dory/dory.db` if omitted. You can also set `DORY_DB_PATH` as an environment variable. **Use the same path across all tools** so they share one memory graph.
+Every tool uses `~/.captaincuttle/captaincuttle.db`, so they share one memory. To keep it somewhere else, set `CAPTAINCUTTLE_DB_PATH`, or pass `--db` to the server.
 
-Seven tools are exposed: `dory_query`, `dory_get`, `dory_observe`, `dory_update`, `dory_consolidate`, `dory_visualize`, `dory_stats`.
+Seven tools are exposed: `memory_query`, `memory_get`, `memory_observe`, `memory_update`, `memory_consolidate`, `memory_visualize`, `memory_stats`.
 
-`dory_query` returns a ranked index — one trimmed line per fact, each ending in an `#id`, capped at
-`budget_tokens` (default 800). The agent opens what it needs with `dory_get(ids)` and corrects a stale
-fact with `dory_update(id, text)`. Facts that look like competing values for the same thing are flagged
+`memory_query` returns a ranked index — one trimmed line per fact, each ending in an `#id`, capped at
+`budget_tokens` (default 800). The agent opens what it needs with `memory_get(ids)` and corrects a stale
+fact with `memory_update(id, text)`. Facts that look like competing values for the same thing are flagged
 `[may be outdated by #id]`, newest first. Reading never reinforces a memory, so a fact that has been
 looked up a hundred times cannot outrank the correction written after it.
 
 **Claude Code** — registers globally across all projects:
 ```bash
-claude mcp add --scope user dory -- /full/path/to/dory-mcp --db ~/.dory/dory.db
-claude mcp list   # should show dory ✓ Connected
+claude mcp add --scope user captaincuttle -- /full/path/to/captaincuttle-mcp
+claude mcp list   # should show captaincuttle ✓ Connected
 ```
 
 **Claude Desktop** — add to `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "dory": {
-      "command": "/full/path/to/dory-mcp",
-      "args": ["--db", "/Users/you/.dory/dory.db"]
+    "captaincuttle": {
+      "command": "/full/path/to/captaincuttle-mcp"
     }
   }
 }
@@ -160,20 +162,16 @@ claude mcp list   # should show dory ✓ Connected
 **Codex** — add to `~/.codex/config.yaml`:
 ```yaml
 mcpServers:
-  dory:
-    command: /full/path/to/dory-mcp
-    args:
-      - --db
-      - ~/.dory/dory.db
+  captaincuttle:
+    command: /full/path/to/captaincuttle-mcp
 ```
 
 **Cursor / Windsurf / Continue / any MCP client** — add to the tool's MCP server config (usually a JSON file):
 ```json
 {
   "mcpServers": {
-    "dory": {
-      "command": "/full/path/to/dory-mcp",
-      "args": ["--db", "/Users/you/.dory/dory.db"]
+    "captaincuttle": {
+      "command": "/full/path/to/captaincuttle-mcp"
     }
   }
 }
@@ -185,20 +183,20 @@ For shared memory across multiple tools in the same project, see `docs/CODEX_INT
 
 ### REST API + browser extension
 
-Run Dory as a local HTTP server and use it from any browser-based AI chat:
+Run Captain Cuttle as a local HTTP server and use it from any browser-based AI chat:
 
 ```bash
-pip install 'dory-memory[serve]'
-dory serve                  # starts on http://127.0.0.1:7341
-dory serve --port 8080      # custom port
-dory --graph ~/my.db serve  # custom database
+pip install 'captaincuttle[serve]'
+captaincuttle serve                  # starts on http://127.0.0.1:7341
+captaincuttle serve --port 8080      # custom port
+captaincuttle --graph ~/my.db serve  # custom database
 ```
 
 Every endpoint except `/health` needs an access key. The first start creates one in
-`~/.dory/serve.key`, readable only by you. Set `DORY_SERVE_KEY` to use your own instead.
+`~/.captaincuttle/serve.key`, readable only by you. Set `CAPTAINCUTTLE_SERVE_KEY` to use your own instead.
 
 ```bash
-curl -H "Authorization: Bearer $(cat ~/.dory/serve.key)" "http://127.0.0.1:7341/query?topic=payments"
+curl -H "Authorization: Bearer $(cat ~/.captaincuttle/serve.key)" "http://127.0.0.1:7341/query?topic=payments"
 ```
 
 The connection isn't encrypted, so keep the default `127.0.0.1` address unless you put HTTPS in front of it.
@@ -206,14 +204,14 @@ The connection isn't encrypted, so keep the default `127.0.0.1` address unless y
 Endpoints: `GET /health` · `GET /query?topic=...` · `GET /get?ids=...` · `POST /observe` · `POST /update` · `POST /ingest` · `GET /stats` · `GET /nodes`
 
 `POST /ingest` pulls memories out of a chat message and its reply. It sends both to Anthropic, so it needs
-`pip install 'dory-memory[anthropic]'` and `ANTHROPIC_API_KEY`. `DORY_MODEL` picks the model.
+`pip install 'captaincuttle[anthropic]'` and `ANTHROPIC_API_KEY`. `CAPTAINCUTTLE_MODEL` picks the model.
 
 **Browser extension** — persistent memory sidebar for claude.ai, chatgpt.com, gemini.google.com, and perplexity.ai:
 
-1. Start `dory serve`
-2. In Chrome: `chrome://extensions` → "Load unpacked" → select `Dory/browser-extension/`
-3. Open the extension's options and paste in the key from `~/.dory/serve.key`
-4. Open any supported chat site — the Dory panel slides in from the right
+1. Start `captaincuttle serve`
+2. In Chrome: `chrome://extensions` → "Load unpacked" → select `CaptainCuttle/browser-extension/`
+3. Open the extension's options and paste in the key from `~/.captaincuttle/serve.key`
+4. Open any supported chat site — the Captain Cuttle panel slides in from the right
 
 The panel shows memories that match the page and refreshes after each reply. `Cmd+Shift+M` toggles it, and an option stops it opening by itself.
 
@@ -221,18 +219,19 @@ Saving memories from your chats is off until you turn it on in the extension's o
 
 ---
 
-## Visualization
+## See your memory
 
-**[Live graph visualization →](https://michaelwmartinii.github.io/Dory/demo.html)**
+```bash
+captaincuttle visualize
+```
 
-![Dory memory graph demo](https://raw.githubusercontent.com/MichaelWMartinII/Dory/main/docs/demo.gif)
+This opens your memory as a map in the browser. Ask it a question and watch which facts it finds and how it reached them, or drag the date back to see what it knew then. Corrections are written in above the value they replaced.
 
-The hosted demo uses the fully interactive D3 view.
+**[Try it with a made-up memory →](https://michaelwmartinii.github.io/Dory/demo.html)**
 
-Locally, generated visualizations now default to a local-only fallback page that
-shows the full node and edge data without loading remote JavaScript. If you want
-the old interactive graph locally, opt in with `allow_remote_js=True` or
-`dory visualize --remote-assets`.
+![The Captain Cuttle map: facts joined by lines, with old versions crossed out](https://raw.githubusercontent.com/MichaelWMartinII/Dory/main/docs/graph.png)
+
+The map is a single HTML file. It works offline and loads nothing from the web.
 
 ---
 
@@ -241,11 +240,11 @@ the old interactive graph locally, opt in with `allow_remote_js=True` or
 **LangChain** — drop-in `BaseMemory` replacement:
 
 ```python
-from dory.adapters.langchain import DoryMemoryAdapter
+from captaincuttle.adapters.langchain import MemoryAdapter
 from langchain.chains import ConversationChain
 from langchain_anthropic import ChatAnthropic
 
-memory = DoryMemoryAdapter(
+memory = MemoryAdapter(
     extract_model="claude-haiku-4-5-20251001",
     extract_backend="anthropic",
     extract_api_key="sk-ant-...",
@@ -256,10 +255,10 @@ chain = ConversationChain(llm=ChatAnthropic(model="claude-sonnet-4-6"), memory=m
 **LangGraph** — graph nodes with the `(state) -> state` signature:
 
 ```python
-from dory.adapters.langgraph import DoryMemoryNode, MemoryState
+from captaincuttle.adapters.langgraph import MemoryNode, MemoryState
 from langgraph.graph import StateGraph, START, END
 
-mem = DoryMemoryNode(extract_model="claude-haiku-4-5-20251001", extract_backend="anthropic")
+mem = MemoryNode(extract_model="claude-haiku-4-5-20251001", extract_backend="anthropic")
 
 builder = StateGraph(MemoryState)
 builder.add_node("load_memory", mem.load_context)
@@ -273,7 +272,7 @@ graph = builder.compile()
 **Multi-agent** — shared memory pool with thread-safe writes and agent attribution:
 
 ```python
-from dory.adapters.multi_agent import SharedMemoryPool
+from captaincuttle.adapters.multi_agent import SharedMemoryPool
 
 pool = SharedMemoryPool(db_path="shared.db")
 pool.observe("User prefers dark mode", agent_id="agent-1")
@@ -283,7 +282,7 @@ results = pool.query("UI preferences")
 
 ### Async API
 
-All `DoryMemory` methods have async counterparts — safe to await from FastAPI, LangGraph, and any async framework:
+All `Memory` methods have async counterparts — safe to await from FastAPI, LangGraph, and any async framework:
 
 ```python
 context = await mem.aquery("current topic")
@@ -296,7 +295,7 @@ stats   = await mem.aconsolidate()  # aflush() is a kept alias
 ### Export / import
 
 ```python
-from dory.export.jsonld import JSONLDExporter
+from captaincuttle.export.jsonld import JSONLDExporter
 
 exporter = JSONLDExporter(graph)
 exporter.export("memory.jsonld.json")
@@ -311,15 +310,15 @@ Security and hardening guidance lives in:
 - `docs/HARDENING_2026-03-29.md`
 - `docs/REPO_CLEANUP_2026-03-29.md`
 
-### What Dory is, and is not
+### What Captain Cuttle is, and is not
 
-Dory is currently best suited for:
+Captain Cuttle is currently best suited for:
 
 - local-first agent workflows
 - single-user or small-team memory graphs
 - tool integrations such as Claude Code, MCP clients, and Python agent stacks
 
-Dory is not yet a hosted, managed memory platform. The current tradeoff is deliberate:
+Captain Cuttle is not yet a hosted, managed memory platform. The current tradeoff is deliberate:
 favor a transparent local library over a multi-tenant service.
 
 ---
@@ -369,16 +368,16 @@ Near-duplicate detection (Jaccard ≥ 0.82): merges duplicates, keeping the high
 ## Architecture
 
 ```
-dory/
+captaincuttle/
 ├── graph.py          ← nodes, edges, salience computation
 ├── schema.py         ← NodeType, EdgeType, zone constants
 ├── activation.py     ← spreading activation engine
 ├── consolidation.py  ← edge decay, strengthen, prune, promote/demote core
 ├── session.py        ← session-level helpers: query, observe, write_turn, end_session
-├── memory.py         ← DoryMemory — high-level API (sync + async)
-├── visualize.py      ← D3.js interactive graph visualization
-├── mcp_server.py     ← MCP tools (dory_query, dory_observe, dory_consolidate, …)
-├── rest_server.py    ← FastAPI REST server (dory serve, localhost:7341)
+├── memory.py         ← Memory — high-level API (sync + async)
+├── visualize.py      ← interactive map of the memory (with graph_view.js)
+├── mcp_server.py     ← MCP tools (memory_query, memory_observe, memory_consolidate, …)
+├── rest_server.py    ← FastAPI REST server (captaincuttle serve, localhost:7341)
 ├── values.py         ← tells a changed value from a different fact
 ├── store.py          ← SQLite backend (nodes, edges, FTS5, observations)
 │
@@ -390,8 +389,8 @@ dory/
 │   └── reflector.py  ← dedup, supersession, observation compression
 │
 ├── adapters/
-│   ├── langchain.py   ← DoryMemoryAdapter (BaseMemory drop-in)
-│   ├── langgraph.py   ← DoryMemoryNode (StateGraph integration)
+│   ├── langchain.py   ← MemoryAdapter (BaseMemory drop-in)
+│   ├── langgraph.py   ← MemoryNode (StateGraph integration)
 │   └── multi_agent.py ← SharedMemoryPool (thread-safe multi-agent)
 │
 └── export/
@@ -445,7 +444,7 @@ Deletion is a separate, explicit operation: see [Erasure](#erasure) below. Decay
 
 Decay hides memory. Erasure removes it.
 
-`dory forget` is the only operation in Dory that physically destroys data, and
+`captaincuttle forget` is the only operation in Captain Cuttle that physically destroys data, and
 it covers every surface that holds it — not just the graph:
 
 | Surface | What lives there |
@@ -467,10 +466,10 @@ erase just the matching facts. Text kept in node metadata is matched and
 audited too.
 
 ```bash
-dory forget "chicago"          # preview — shows what would go, changes nothing
-dory forget "chicago" --yes    # erase permanently
-dory receipts                  # the erasure log
-dory verify-erasure            # prove it held
+captaincuttle forget "chicago"          # preview — shows what would go, changes nothing
+captaincuttle forget "chicago" --yes    # erase permanently
+captaincuttle receipts                  # the erasure log
+captaincuttle verify-erasure            # prove it held
 ```
 
 ### Why it's provable
@@ -488,7 +487,7 @@ That gives two independently checkable properties:
   absent, not merely that a delete once ran.
 
 ```python
-from dory import erasure
+from captaincuttle import erasure
 
 print(erasure.verify(graph.path))
 # {'chain_valid': True, 'erasure_holds': True, 'receipts': 3, ...}
@@ -518,7 +517,7 @@ print(erasure.verify(graph.path))
 
 ## Feature snapshot
 
-| Feature | Dory |
+| Feature | Captain Cuttle |
 |---|---|
 | Principled forgetting (decay zones) | ✓ |
 | Provable erasure (hard delete + hash-chained receipts) | ✓ |
@@ -623,7 +622,7 @@ Canonical benchmark entry points live under [`benchmarks/`](benchmarks/README.md
 Full oracle run with the checked-in harness:
 
 ```bash
-cd Dory
+cd Captain Cuttle
 source .env
 ./run_benchmark.sh
 ```
@@ -674,7 +673,7 @@ Benchmark caveats:
 
 ## Current priorities
 
-- **Automatic expiry** — `dory forget` erases on demand; erasing automatically after N consolidation cycles in the expired zone is not yet wired up.
+- **Automatic expiry** — `captaincuttle forget` erases on demand; erasing automatically after N consolidation cycles in the expired zone is not yet wired up.
 - **Privacy layer** — `privacy_level` field on Node (`default` / `private` / `sensitive`) to mark content for shorter retention. Erasure and receipts are done; classification is not.
 - **v2.0 unified retrieval** — replace heuristic routing with spreading activation → top-k → single LLM reasoning step. Required to break the ~85% benchmark ceiling.
 
@@ -695,4 +694,4 @@ Apache 2.0 — see [LICENSE](LICENSE).
 
 ---
 
-*Named after Dory from Finding Nemo, because most agent sessions still have the memory of a goldfish.*
+*Named after Captain Cuttle from Finding Nemo, because most agent sessions still have the memory of a goldfish.*

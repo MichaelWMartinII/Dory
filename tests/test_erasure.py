@@ -3,9 +3,9 @@ import sqlite3
 
 import pytest
 
-from dory import erasure, store
-from dory.graph import Graph
-from dory.schema import NodeType, EdgeType, ZONE_ARCHIVED, ZONE_EXPIRED, now_iso, new_id
+from captaincuttle import erasure, store
+from captaincuttle.graph import Graph
+from captaincuttle.schema import NodeType, EdgeType, ZONE_ARCHIVED, ZONE_EXPIRED, now_iso, new_id
 
 
 # --- helpers ---
@@ -433,9 +433,9 @@ def test_erasure_reaches_raw_turn_via_observer_provenance(graph, db_path):
     though the turn's wording differs from the node's.
     """
     from unittest.mock import patch
-    from dory.pipeline.observer import Observer
+    from captaincuttle.pipeline.observer import Observer
 
-    with patch("dory.pipeline.observer._call_ollama") as mock_llm:
+    with patch("captaincuttle.pipeline.observer._call_ollama") as mock_llm:
         mock_llm.return_value = {
             "nodes": [{
                 "type": "EVENT",

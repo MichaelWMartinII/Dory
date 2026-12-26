@@ -1,7 +1,7 @@
 """Tests for activation.py — spreading activation engine."""
 import pytest
-from dory import activation as act
-from dory.schema import NodeType, EdgeType
+from captaincuttle import activation as act
+from captaincuttle.schema import NodeType, EdgeType
 
 
 # --- find_seeds ---

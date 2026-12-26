@@ -1,5 +1,5 @@
 /**
- * Dory Memory — chatgpt.com content script
+ * Captain Cuttle — chatgpt.com content script
  */
 (function () {
   const INPUT_SELECTOR = "#prompt-textarea";
@@ -19,8 +19,8 @@
       if (!turns.length) return;
       const last = turns[turns.length - 1];
       const text = last.innerText.trim();
-      if (text && lastUserTurn && text !== window.__doryLastResponse) {
-        window.__doryLastResponse = text;
+      if (text && lastUserTurn && text !== window.__captaincuttleLastResponse) {
+        window.__captaincuttleLastResponse = text;
         callback({ userTurn: lastUserTurn, assistantTurn: text });
       }
     }).observe(container, { childList: true, subtree: true });
@@ -33,7 +33,7 @@
     }, true);
   }
 
-  window.DoryBase.init({
+  window.CaptainCuttleBase.init({
     getInputText,
     onResponse: watchResponses,
     sessionId: () => `chatgpt-${location.pathname.split("/").filter(Boolean).pop() || "new"}`,

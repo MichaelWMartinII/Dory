@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Preference extraction audit for Dory.
+Preference extraction audit for Captain Cuttle.
 
 For each failing single-session-preference question:
 1. Run haystack sessions through Observer (Haiku extraction)
@@ -34,10 +34,10 @@ if _env_path.exists():
             _k, _v = _line.split("=", 1)
             import os as _os; _os.environ.setdefault(_k.strip(), _v.strip())
 
-from dory.graph import Graph
-from dory.pipeline.observer import Observer
-from dory import session as _session
-from dory.schema import NodeType
+from captaincuttle.graph import Graph
+from captaincuttle.pipeline.observer import Observer
+from captaincuttle import session as _session
+from captaincuttle.schema import NodeType
 
 
 ORACLE_PATH = Path(__file__).parent / "data/longmemeval/longmemeval_oracle.json"
@@ -102,7 +102,7 @@ def audit_question(item: dict, api_key: str, extract_model: str) -> None:
             obs.flush(session_date=sess_date)
 
         # Surface any extraction errors
-        from dory.pipeline import observer as _obs_mod
+        from captaincuttle.pipeline import observer as _obs_mod
         _orig_call = obs._call_llm
         def _debug_call(turns_text, session_date=""):
             r = _orig_call(turns_text, session_date=session_date)

@@ -1,14 +1,14 @@
 {
-  "name": "dory-local",
+  "name": "captaincuttle-local",
   "interface": {
-    "displayName": "Dory Local Plugins"
+    "displayName": "Captain Cuttle Local Plugins"
   },
   "plugins": [
     {
-      "name": "dory-memory",
+      "name": "captaincuttle",
       "source": {
         "source": "local",
-        "path": "./plugins/dory-memory"
+        "path": "./plugins/captaincuttle"
       },
       "policy": {
         "installation": "AVAILABLE",

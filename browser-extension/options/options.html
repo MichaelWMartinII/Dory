@@ -2,19 +2,19 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Dory Memory — Options</title>
+  <title>Captain Cuttle — Options</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-           background: #1a1a2e; color: #e0e0e0; padding: 24px; max-width: 400px; }
-    h1 { color: #a8d8ea; font-size: 18px; margin: 0 0 20px; }
-    label { display: block; margin-bottom: 6px; font-size: 13px; color: #aaa; }
-    input, select { width: 100%; background: #0f3460; border: 1px solid #1a4a8a;
-                    color: #e0e0e0; border-radius: 6px; padding: 8px 10px;
+    body { font-family: "STIX Two Text", Georgia, serif;
+           background: #000; color: #f1f0ec; padding: 24px; max-width: 400px; }
+    h1 { color: #f1f0ec; font-size: 18px; margin: 0 0 20px; }
+    label { display: block; margin-bottom: 6px; font-size: 13px; color: #a9a8a3; }
+    input, select { width: 100%; background: #2a2a29; border: 1px solid #6d6c68;
+                    color: #f1f0ec; border-radius: 6px; padding: 8px 10px;
                     font-size: 14px; box-sizing: border-box; margin-bottom: 16px; }
-    button { background: #a8d8ea; color: #1a1a2e; border: none; border-radius: 6px;
+    button { background: #f1f0ec; color: #000; border: none; border-radius: 6px;
              padding: 8px 20px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    button:hover { background: #c8f0fa; }
-    #status { margin-top: 12px; font-size: 12px; color: #6bcb77; min-height: 18px; }
+    button:hover { background: #fff; }
+    #status { margin-top: 12px; font-size: 14px; color: #d5d3cd; min-height: 18px; }
     .section { margin-bottom: 20px; }
     .toggle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
     .toggle-row input[type=checkbox] { width: auto; margin: 0; }
@@ -22,19 +22,19 @@
   </style>
 </head>
 <body>
-  <h1>🐟 Dory Memory Settings</h1>
+  <h1>Captain Cuttle Settings</h1>
 
   <div class="section">
     <label for="serverPort">Local server port</label>
     <input type="number" id="serverPort" value="7341" min="1024" max="65535">
-    <label for="serverKey">Access key (in ~/.dory/serve.key)</label>
+    <label for="serverKey">Access key (in ~/.captaincuttle/serve.key)</label>
     <input type="password" id="serverKey" autocomplete="off">
   </div>
 
   <div class="section">
     <div class="toggle-row">
       <input type="checkbox" id="extractChats">
-      <label for="extractChats">Save memories from my chats. Sends each message and reply to Anthropic, using the API key set for dory serve.</label>
+      <label for="extractChats">Save memories from my chats. Sends each message and reply to Anthropic, using the API key set for captaincuttle serve.</label>
     </div>
     <div class="toggle-row">
       <input type="checkbox" id="autoShow" checked>

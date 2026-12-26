@@ -1,7 +1,7 @@
 /**
- * Dory Memory — Background Service Worker
+ * Captain Cuttle — Background Service Worker
  *
- * Handles all API calls to the local Dory REST server.
+ * Handles all API calls to the local Captain Cuttle REST server.
  * Content scripts send messages here; we make the fetch() calls
  * (content scripts can't hit localhost directly in some configurations).
  */
@@ -23,7 +23,7 @@ async function getServerKey() {
   });
 }
 
-async function doryFetch(path, options = {}) {
+async function cuttleFetch(path, options = {}) {
   const base = await getServerUrl();
   const key = await getServerKey();
   try {
@@ -48,24 +48,24 @@ async function doryFetch(path, options = {}) {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   switch (msg.type) {
-    case "DORY_HEALTH":
-      doryFetch("/health").then(sendResponse);
+    case "CAPTAINCUTTLE_HEALTH":
+      cuttleFetch("/health").then(sendResponse);
       return true;
 
-    case "DORY_QUERY":
-      doryFetch(`/query?topic=${encodeURIComponent(msg.topic)}&reference_date=${msg.referenceDate || ""}`)
+    case "CAPTAINCUTTLE_QUERY":
+      cuttleFetch(`/query?topic=${encodeURIComponent(msg.topic)}&reference_date=${msg.referenceDate || ""}`)
         .then(sendResponse);
       return true;
 
-    case "DORY_OBSERVE":
-      doryFetch("/observe", {
+    case "CAPTAINCUTTLE_OBSERVE":
+      cuttleFetch("/observe", {
         method: "POST",
         body: JSON.stringify({ content: msg.content, node_type: msg.nodeType || "CONCEPT" }),
       }).then(sendResponse);
       return true;
 
-    case "DORY_INGEST":
-      doryFetch("/ingest", {
+    case "CAPTAINCUTTLE_INGEST":
+      cuttleFetch("/ingest", {
         method: "POST",
         body: JSON.stringify({
           user_turn: msg.userTurn,
@@ -75,8 +75,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }).then(sendResponse);
       return true;
 
-    case "DORY_STATS":
-      doryFetch("/stats").then(sendResponse);
+    case "CAPTAINCUTTLE_STATS":
+      cuttleFetch("/stats").then(sendResponse);
       return true;
 
     default:
@@ -86,10 +86,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 // Keyboard shortcut → toggle panel
 chrome.commands.onCommand.addListener((command) => {
-  if (command === "toggle-dory") {
+  if (command === "toggle-captaincuttle") {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (tabs[0]) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: "DORY_TOGGLE" });
+        chrome.tabs.sendMessage(tabs[0].id, { type: "CAPTAINCUTTLE_TOGGLE" });
       }
     });
   }

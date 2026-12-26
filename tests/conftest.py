@@ -5,8 +5,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from dory.graph import Graph
-from dory.schema import NodeType, EdgeType
+from captaincuttle.graph import Graph
+from captaincuttle.schema import NodeType, EdgeType
 
 
 @pytest.fixture

@@ -1,5 +1,5 @@
 /**
- * Dory Memory — perplexity.ai content script
+ * Captain Cuttle — perplexity.ai content script
  */
 (function () {
   const INPUT_SELECTOR = "textarea[placeholder]";
@@ -20,8 +20,8 @@
       if (!turns.length) return;
       const last = turns[turns.length - 1];
       const text = last.innerText.trim();
-      if (text && lastUserTurn && text !== window.__doryLastResponse) {
-        window.__doryLastResponse = text;
+      if (text && lastUserTurn && text !== window.__captaincuttleLastResponse) {
+        window.__captaincuttleLastResponse = text;
         callback({ userTurn: lastUserTurn, assistantTurn: text });
       }
     }).observe(document.body, { childList: true, subtree: true });
@@ -34,7 +34,7 @@
     }, true);
   }
 
-  window.DoryBase.init({
+  window.CaptainCuttleBase.init({
     getInputText,
     onResponse: watchResponses,
     sessionId: () => SESSION_ID,

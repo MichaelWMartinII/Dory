@@ -1,7 +1,7 @@
 """Tests for graph.py — Graph CRUD and salience computation."""
 import pytest
-from dory.graph import Graph
-from dory.schema import NodeType, EdgeType, ZONE_ACTIVE, ZONE_ARCHIVED
+from captaincuttle.graph import Graph
+from captaincuttle.schema import NodeType, EdgeType, ZONE_ACTIVE, ZONE_ARCHIVED
 
 
 # --- add_node ---
