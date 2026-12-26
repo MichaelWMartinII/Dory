@@ -47,6 +47,11 @@ Recordamur was called Dory until version 2.0. Entries below that keep the old na
   current versions of their own dependencies.
 
 ### Fixed
+- `recordamur forget --whole-word` matches terms only as whole words, so
+  forgetting "nasa" no longer erases "nasal spray". Matching by part of a word
+  is still the default, since it errs toward erasing too much.
+- `recordamur forget` names the memory file it searched. "Nothing matches"
+  against the wrong file looked the same as a finished erasure.
 - More corrections are recognised: "runs Postgres 15" to "runs Postgres 16", and
   facts whose subject has a number in it ("The v3 launch is on…").
 - A newer fact no longer outranks one that matches the question better.

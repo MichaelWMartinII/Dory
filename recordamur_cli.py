@@ -646,17 +646,23 @@ def cmd_forget(args, graph: Graph) -> None:
 
     p = erasure.plan(
         graph, query, node_ids=node_ids, cascade_derived=args.cascade,
-        include_parts=not args.only_matching,
+        include_parts=not args.only_matching, whole_word=args.whole_word,
     )
 
     if args.json and not args.yes:
         print(json.dumps({"plan": p.counts(), "node_ids": p.node_ids}, indent=2))
         return
 
+    # Always say which graph was searched. "Nothing matches" against the wrong
+    # file looks exactly like a successful erasure.
+    graph_line = f"Graph: {Path(graph.path).resolve()}"
+
     if p.is_empty():
+        print(graph_line)
         print(f"Nothing matches {query or node_ids!r}. No changes made.")
         return
 
+    print(graph_line)
     print(p.summary())
 
     if not args.yes:
@@ -927,6 +933,10 @@ def main() -> None:
     p_forget.add_argument(
         "--no-vacuum", action="store_true",
         help="Skip the VACUUM. Faster, but erased bytes may remain in free pages.",
+    )
+    p_forget.add_argument(
+        "--whole-word", action="store_true",
+        help="Match terms only as whole words (\"nasa\" will not match \"nasal\")",
     )
     p_forget.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
 

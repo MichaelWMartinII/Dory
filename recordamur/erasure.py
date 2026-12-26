@@ -202,7 +202,7 @@ def _part_of_siblings(graph: Graph, node_ids: set[str]) -> set[str]:
     return {nid for nid, anchor in parent.items() if anchor in anchors} | (anchors & set(graph._nodes))
 
 
-def _match_nodes(graph: Graph, terms: list[str]) -> list:
+def _match_nodes(graph: Graph, terms: list[str], whole_word: bool = False) -> list:
     """
     Substring-AND match across content, tags and metadata text, over every zone.
 
@@ -213,8 +213,8 @@ def _match_nodes(graph: Graph, terms: list[str]) -> list:
     for node in graph.all_nodes(zone=None):
         text = " ".join(
             [node.content, " ".join(node.tags)] + _meta_strings(node.metadata or {})
-        ).lower()
-        if all(t in text for t in terms):
+        )
+        if store.terms_match(terms, text, whole_word):
             hits.append(node)
     return hits
 
@@ -225,6 +225,7 @@ def plan(
     node_ids: list[str] | None = None,
     cascade_derived: bool = False,
     include_parts: bool = True,
+    whole_word: bool = False,
 ) -> ErasurePlan:
     """
     Compute what would be erased, without erasing anything.
@@ -244,6 +245,10 @@ def plan(
         PART_OF). On by default: one write used to be one node and was erased
         whole. Forgetting "Jane Doe" must not leave "Her phone number is …"
         behind as an orphan. Pass False to erase only the matching facts.
+    whole_word
+        Match terms only at word boundaries ("nasa" no longer hits "nasal").
+        Off by default: substring matching errs toward erasing too much, and
+        the preview is where over-matches get caught.
     """
     terms = [t for t in (query or "").lower().split() if t]
     mode = "node_ids" if node_ids else "query"
@@ -255,7 +260,7 @@ def plan(
     else:
         if not terms:
             return p  # refuse to match everything on an empty query
-        matched = _match_nodes(graph, terms)
+        matched = _match_nodes(graph, terms, whole_word)
 
     if include_parts and matched:
         wanted = _part_of_siblings(graph, {n.id for n in matched})
@@ -286,7 +291,7 @@ def plan(
     # Direct content match: turns that mention the query regardless of whether
     # any node was ever extracted from them.
     if terms:
-        for row in store.search_observations(terms, graph.path):
+        for row in store.search_observations(terms, graph.path, whole_word):
             obs_by_id[row["id"]] = row
 
     for row in obs_by_id.values():
@@ -296,7 +301,7 @@ def plan(
     # --- compressed observations ---
     comp_by_id: dict[str, dict] = {}
     if terms:
-        for row in store.search_compressed_obs(terms, graph.path):
+        for row in store.search_compressed_obs(terms, graph.path, whole_word):
             comp_by_id[row["id"]] = row
     for row in store.compressed_obs_referencing(p.observation_ids, graph.path):
         comp_by_id[row["id"]] = row

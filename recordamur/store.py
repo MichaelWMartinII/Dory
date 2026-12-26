@@ -513,9 +513,24 @@ def get_observations_by_ids(
     return [dict(r) for r in rows]
 
 
+def terms_match(terms: list[str], text: str, whole_word: bool = False) -> bool:
+    """
+    True if every term occurs in text (case-insensitive).
+
+    Substring by default, so erasure catches partial words and punctuation a
+    tokenizer would drop. whole_word=True requires word boundaries, so "nasa"
+    no longer matches "nasal".
+    """
+    low = (text or "").lower()
+    if not whole_word:
+        return all(t.lower() in low for t in terms)
+    return all(re.search(r"(?<!\w)" + re.escape(t.lower()) + r"(?!\w)", low) for t in terms)
+
+
 def search_observations(
     terms: list[str],
     path: Path = DEFAULT_GRAPH_PATH,
+    whole_word: bool = False,
 ) -> list[dict]:
     """
     Substring-AND search over raw observation content.
@@ -527,27 +542,20 @@ def search_observations(
         return []
     conn = _connect(path)
     rows = conn.execute("SELECT * FROM observations").fetchall()
-    lowered = [t.lower() for t in terms]
-    return [
-        dict(r) for r in rows
-        if all(t in (r["content"] or "").lower() for t in lowered)
-    ]
+    return [dict(r) for r in rows if terms_match(terms, r["content"], whole_word)]
 
 
 def search_compressed_obs(
     terms: list[str],
     path: Path = DEFAULT_GRAPH_PATH,
+    whole_word: bool = False,
 ) -> list[dict]:
     """Substring-AND search over compressed observation summaries."""
     if not terms:
         return []
     conn = _connect(path)
     rows = conn.execute("SELECT * FROM compressed_obs").fetchall()
-    lowered = [t.lower() for t in terms]
-    return [
-        dict(r) for r in rows
-        if all(t in (r["content"] or "").lower() for t in lowered)
-    ]
+    return [dict(r) for r in rows if terms_match(terms, r["content"], whole_word)]
 
 
 def compressed_obs_referencing(

@@ -461,3 +461,33 @@ def test_erasure_reaches_raw_turn_via_observer_provenance(graph, db_path):
     )
     assert Graph(path=db_path).find_nodes("Bratislava") == []
     assert erasure.verify(db_path)["erasure_holds"]
+
+
+# --- whole-word matching ---
+
+def test_substring_match_is_default(graph, db_path):
+    graph.add_node(NodeType.EVENT, "Prescribed nasal spray")
+    graph.save()
+    _observe(db_path, "the nasal spray helped")
+    p = erasure.plan(graph, "nasa")
+    assert len(p.node_ids) == 1
+    assert len(p.observation_ids) == 1
+
+
+def test_whole_word_skips_partial_words(graph, db_path):
+    graph.add_node(NodeType.EVENT, "Prescribed nasal spray")
+    keep = graph.add_node(NodeType.ENTITY, "Works at NASA HQ")
+    graph.save()
+    _observe(db_path, "the nasal spray helped")
+    o = _observe(db_path, "Started at NASA, in DC.")
+    p = erasure.plan(graph, "nasa", whole_word=True)
+    assert p.node_ids == [keep.id]
+    assert p.observation_ids == [o]
+
+
+def test_terms_match_word_boundaries():
+    assert store.terms_match(["nasa"], "Works at NASA.", whole_word=True)
+    assert store.terms_match(["nasa"], "(NASA)", whole_word=True)
+    assert not store.terms_match(["nasa"], "nasal spray", whole_word=True)
+    assert store.terms_match(["jane doe"], "Jane Doe called", whole_word=True)
+    assert not store.terms_match(["jane", "smith"], "Jane Doe", whole_word=True)
