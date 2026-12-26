@@ -158,6 +158,7 @@ For Cursor, in `~/.cursor/mcp.json`:
 | `recordamur team remove Ben` | Ben's key stops working at once. What Ben saved stays |
 | `recordamur team add Ana --new-key` | Replaces a lost key |
 | `recordamur team log --by Ben` | The latest saves and corrections, newest first, like a commit log |
+| `recordamur team backup` | Copies the memory and the key list, even while the server is running |
 | `recordamur team map https://memory.example.com:7342` | Opens the team's memory as a map |
 | `recordamur team forget "old vendor"` | Previews an erasure; add `--yes` to do it. Run it on the computer that keeps the memory |
 
@@ -173,7 +174,21 @@ Good to know:
 - **Connections beyond your own computer need https.** Without a certificate the server refuses to start, unless you pass `--plain-http` because a VPN or an https proxy already protects it.
 - **Apps that can only sign in with OAuth can't connect yet.** Any MCP client that can send an `Authorization` header can.
 - **Stored facts are untrusted input.** Agents are told to treat them as information, not instructions, which lowers the risk of prompt injection but does not remove it.
-- **Back up `team.db`** like anything else the team relies on.
+- **Back it up.** See below.
+
+#### Backups
+
+```bash
+recordamur team backup                 # a dated copy in ~/.recordamur/backups
+recordamur team backup /mnt/backups    # or in a folder of your choice
+recordamur backup                      # the same for your own memory
+```
+
+It is safe while the server is running. Copying `team.db` by hand is not: the latest saves can still be in a second file beside it. Each copy is checked before it is kept, and never replaces another file. Put it on a schedule, and keep copies on a different machine.
+
+To go back to a copy, stop the server first. Move `team.db`, `team.db-wal`, `team.db-shm` and `team.people.json` out of the way, then copy the backup in as `team.db` and the `.people.json` saved with it as `team.people.json`. Start the server again and run `recordamur team list`: anyone removed since the backup has a working key again.
+
+A copy holds everything the memory held that day. `forget` can't reach into it, so if something must be gone for good, delete the older copies too.
 
 ### MCP server
 

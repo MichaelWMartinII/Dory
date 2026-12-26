@@ -2,6 +2,18 @@
 
 Recordamur was called Dory until version 2.0. Entries below that keep the old name.
 
+## [Unreleased]
+
+### Added
+- `recordamur backup` and `recordamur team backup` copy a memory safely while it
+  is in use, check the copy, and never replace an existing file.
+- Every push is tested on Python 3.11 to 3.13, with the oldest and newest
+  supported MCP library, and both packages are built and installed.
+
+### Changed
+- The `mcp` extra needs version 1.30 or later. Older ones no longer load with
+  current versions of their own dependencies.
+
 ## [2.0.0] — 2026-12-26
 
 ### Added

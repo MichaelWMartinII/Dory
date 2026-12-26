@@ -1,0 +1,64 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}, MCP ${{ matrix.mcp }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+        mcp: [oldest, newest]
+        include:
+          - mcp: oldest
+            pin: "mcp==1.30.0"   # the lowest version pyproject.toml allows
+          - mcp: newest
+            pin: "mcp<3"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e '.[dev,team,serve]' '${{ matrix.pin }}'
+      # -rs lists what was skipped. Only the five tests that need a local AI model should be.
+      - run: |
+          set -o pipefail
+          python -m pytest -q -rs | tee result.txt
+          if grep '^SKIPPED' result.txt | grep -v test_integration_live; then
+            echo "::error::A test that should run was skipped"; exit 1
+          fi
+
+  package:
+    name: Build and install both packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install build twine
+      - run: python -m build -o dist . && python -m build -o dist compat/dory-memory
+      - run: twine check --strict dist/*
+      - name: Use the installed packages, away from the source
+        run: |
+          python -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" install dist/*.whl
+          cd "$RUNNER_TEMP"
+          v/bin/recordamur observe CONCEPT "The pool limit is 80 per pod"
+          v/bin/recordamur query "pool limit" | grep "80 per pod"
+          v/bin/dory query "pool limit" | grep "80 per pod"
+          v/bin/recordamur backup copy.db
+          v/bin/recordamur --graph copy.db query "pool limit" | grep "80 per pod"

@@ -51,7 +51,7 @@ def cmd_tidy(args, graph: Graph) -> None:
               f"creating {stats['facts_created']} additional facts.")
         for nid, chars, n in stats["examples"]:
             print(f"  #{nid}: {chars} chars → {n} facts")
-        print("Run again with --apply to do it. Back up the .db file first.")
+        print("Run again with --apply to do it. Back up first: recordamur backup")
 
 
 def cmd_get(args, graph: Graph) -> None:
@@ -525,6 +525,17 @@ def _cmd_serve(args, graph_path: Path) -> None:
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
 
 
+def _print_backup(db: Path, target: Path | None, beside: Path | None = None) -> None:
+    from recordamur.backup import backup
+    try:
+        path, facts = backup(db, target, beside)
+    except (ValueError, OSError) as e:
+        sys.exit(f"Not backed up. {e}")
+    print(f"Backed up {facts} current fact{'' if facts == 1 else 's'} to {path}")
+    print("It holds everything in the memory, so keep it as private as the original. "
+          "Erasing something later does not erase it from this copy.")
+
+
 def _cmd_team(args) -> None:
     from recordamur.team import People, default_team_db
 
@@ -545,8 +556,10 @@ def _cmd_team(args) -> None:
             print("\n".join(f"{n}, since {day}" for n, day in people.names().items()) or "Nobody yet. Add someone: recordamur team add NAME")
         elif args.team_command == "map":
             _team_map(args, db)
-        elif args.team_command in ("forget", "log") and not db.exists():
+        elif args.team_command in ("forget", "log", "backup") and not db.exists():
             sys.exit(f"There is no team memory at {db}. Run this on the computer that keeps it.")
+        elif args.team_command == "backup":
+            _print_backup(db, args.to, people.path)
         elif args.team_command == "log":
             from recordamur.team import log
             print(log(Graph(path=db), args.n, args.by))
@@ -798,6 +811,10 @@ def main() -> None:
     p_viz.add_argument("--no-open",  action="store_true", help="Save the file but don't open the browser")
     p_viz.add_argument("--remote-assets", action="store_true", help=argparse.SUPPRESS)  # no longer needed
 
+    # backup
+    p_backup = sub.add_parser("backup", help="Copy your memory safely, even while something is using it")
+    p_backup.add_argument("to", nargs="?", type=Path, help="A folder or a new file (default: a dated file in backups)")
+
     # serve
     p_serve = sub.add_parser("serve", help="Start the Recordamur REST API server (for browser extension and HTTP clients)")
     p_serve.add_argument("--port", type=int, default=7341, help="Port to listen on (default: 7341)")
@@ -819,6 +836,8 @@ def main() -> None:
     t_forget = team.add_parser("forget", help="Erase something from the team's memory for good (a preview unless --yes)")
     t_forget.add_argument("query", nargs="+", help="Search terms. All must match")
     t_forget.add_argument("--yes", action="store_true", help="Actually erase. This cannot be undone")
+    t_backup = team.add_parser("backup", help="Copy the team's memory and key list, even while the server is running")
+    t_backup.add_argument("to", nargs="?", type=Path, help="A folder or a new file (default: a dated file in backups)")
     t_serve = team.add_parser("serve", help="Start the server your team connects to")
     t_serve.add_argument("--host", default="127.0.0.1", help="Address to listen on (default: this computer only)")
     t_serve.add_argument("--port", type=int, default=7342)
@@ -929,6 +948,11 @@ def main() -> None:
         return
 
     graph_path = Path(args.graph) if args.graph else configured_db()
+
+    if args.command == "backup":
+        _print_backup(graph_path.expanduser(), args.to)
+        return
+
     graph = Graph(path=graph_path)
 
     if args.command == "serve":
