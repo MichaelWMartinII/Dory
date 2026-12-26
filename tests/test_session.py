@@ -70,3 +70,51 @@ def test_end_session_returns_stats(graph):
     assert "pruned_edges" in result
     assert "promoted_core" in result
     assert "demoted_core" in result
+
+
+# --- auto-linking ---
+
+def _linked(graph, a, b):
+    return any({e.source_id, e.target_id} == {a, b} for e in graph.edges_for_node(a))
+
+
+def test_new_fact_links_to_the_projects_it_names(graph):
+    shop = graph.add_node(NodeType.ENTITY, "AllergyFind")
+    db = graph.add_node(NodeType.CONCEPT, "SQLite")
+    other = graph.add_node(NodeType.ENTITY, "FerroBot")
+    nid = session.observe("AllergyFind keeps its menu data in SQLite on the dev box", NodeType.CONCEPT, graph)
+    assert _linked(graph, nid, shop.id) and _linked(graph, nid, db.id)
+    assert not _linked(graph, nid, other.id)
+
+
+def test_project_heading_counts_as_its_name(graph):
+    proj = graph.add_node(NodeType.ENTITY, "Project: Pellucid — personal finance tracker in ~/Repo/Pellucid")
+    nid = session.observe("Pellucid now syncs every thirty minutes", NodeType.EVENT, graph)
+    assert _linked(graph, nid, proj.id)
+
+
+def test_capitalised_name_is_not_found_in_a_plain_word(graph):
+    proj = graph.add_node(NodeType.ENTITY, "Agent")
+    nid = session.observe("Research on long-term agent memory systems", NodeType.CONCEPT, graph)
+    assert not _linked(graph, nid, proj.id)
+
+
+def test_one_shared_word_is_not_a_link(graph):
+    a = graph.add_node(NodeType.CONCEPT, "The prompt template for the weekly report was rewritten")
+    graph.save()
+    nid = session.observe("Ternary models need a different chat prompt", NodeType.CONCEPT, graph)
+    assert not _linked(graph, nid, a.id)
+
+
+def test_two_shared_words_are_a_link_when_nothing_is_named(graph):
+    a = graph.add_node(NodeType.CONCEPT, "Ternary quantization keeps bonsai models small")
+    graph.save()
+    nid = session.observe("Bonsai ternary weights run slowly on the laptop", NodeType.CONCEPT, graph)
+    assert _linked(graph, nid, a.id)
+
+
+def test_words_in_file_paths_are_not_a_link(graph):
+    a = graph.add_node(NodeType.CONCEPT, "Benchmark resume command lives in /Users/sam/Repo/bench")
+    graph.save()
+    nid = session.observe("Secret project source is under /Users/sam/Repo/secret", NodeType.CONCEPT, graph)
+    assert not _linked(graph, nid, a.id)

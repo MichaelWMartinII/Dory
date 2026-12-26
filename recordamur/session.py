@@ -307,28 +307,110 @@ def get(node_ids: list[str], graph: Graph) -> str:
     return "\n\n".join(blocks) if blocks else "(no ids given)"
 
 
+_HUB_MAX_CHARS = 30
+_HUB_MAX_WORDS = 3
+
+
+def _hub_name(node) -> str | None:
+    """
+    The name a short fact stands for, if it is one: "AllergyFind", "SQLite",
+    "Project: Pellucid — personal finance tracker…" → "Pellucid".
+
+    These name-only facts are what other facts mention, so they are what a new
+    fact should be linked to.
+    """
+    if node.zone != "active" or node.type not in (NodeType.ENTITY, NodeType.CONCEPT):
+        return None
+    text = node.content.strip()
+    if node.type == NodeType.CONCEPT and len(text) > _HUB_MAX_CHARS:
+        return None
+    name = re.sub(r"^Project:\s*", "", text).split(" — ")[0].split(":")[0].strip()
+    if not (2 < len(name) <= _HUB_MAX_CHARS) or len(name.split()) > _HUB_MAX_WORDS:
+        return None
+    return name
+
+
+def _names_in(content: str, name: str) -> bool:
+    """
+    Whether content mentions name as a whole word. A name written with capitals
+    must match them, so the project "Agent" is not found in "agent memory".
+    """
+    flags = re.IGNORECASE if name == name.lower() else 0
+    return re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", content, flags) is not None
+
+
+def _link_terms(content: str, n: int) -> set[str]:
+    """Key words for linking, leaving out file paths and URLs, whose words
+    ("users", "repo") are shared by facts about unrelated things."""
+    return set(_key_terms(re.sub(r"\S*/\S*", " ", content), n).split())
+
+
 def _auto_link(new_node_id: str, content: str, graph: Graph, max_links: int = 5, weight: float = 0.5) -> int:
     """
-    Find existing nodes related to content via FTS and create CO_OCCURS edges.
-    Returns the number of edges created.
+    Link a new fact to what it is about. Returns the number of links made.
+
+    First, every project, person or tool the fact names: a short fact such as
+    "AllergyFind" or "SQLite" that the new one mentions. Failing that, up to
+    three facts found by full-text search that share at least two of its key
+    words. One shared word used to be enough, which tied facts together by
+    words like "time" and "prompt".
     """
-    terms = _key_terms(content)
-    if not terms:
+    linked = 0
+    hubs: dict[str, object] = {}
+    for node in graph.all_nodes():
+        if node.id == new_node_id:
+            continue
+        name = _hub_name(node)
+        if name and _names_in(content, name):
+            best = hubs.get(name.lower())
+            if best is None or len(node.content) < len(best.content):
+                hubs[name.lower()] = node
+    for node in sorted(hubs.values(), key=lambda n: len(n.content))[:max_links]:
+        graph.add_edge(new_node_id, node.id, EdgeType.CO_OCCURS, weight=weight)
+        linked += 1
+    if linked:
+        return linked
+
+    mine = _link_terms(content, 12)
+    if not mine:
         return 0
     # FTS5 defaults to AND; use OR so any matching term finds a candidate
-    or_query = " OR ".join(terms.split())
-    candidates = store.search_fts(or_query, graph.path, limit=max_links + 2)
-    linked = 0
+    or_query = " OR ".join(mine)
+    candidates = store.search_fts(or_query, graph.path, limit=max_links + 5, active_only=True)
     for candidate_id in candidates:
-        if candidate_id == new_node_id:
+        if candidate_id == new_node_id or candidate_id not in graph._nodes:
             continue
-        if candidate_id not in graph._nodes:
+        shared = mine & _link_terms(graph._nodes[candidate_id].content, 40)
+        if len(shared) < 2:
             continue
         graph.add_edge(new_node_id, candidate_id, EdgeType.CO_OCCURS, weight=weight)
         linked += 1
-        if linked >= max_links:
+        if linked >= min(3, max_links):
             break
     return linked
+
+
+def relink(graph: Graph, apply: bool = False) -> dict:
+    """
+    Link current facts that are linked to nothing, by the rule new facts use.
+
+    Older versions deleted a link about three weeks after its last use, so a
+    graph kept for months is mostly loose facts. With apply=False nothing is
+    changed: the graph is relinked and then reloaded from disk.
+    """
+    loose = [n for n in graph.all_nodes() if n.zone == "active" and not graph.edges_for_node(n.id)]
+    links = 0
+    examples = []
+    for node in loose:
+        made = _auto_link(node.id, node.content, graph)
+        links += made
+        if made and len(examples) < 5:
+            others = [e.target_id if e.source_id == node.id else e.source_id for e in graph.edges_for_node(node.id)]
+            examples.append((node.id, _clip(node.content, 60), [_clip(graph.get_node(o).content, 30) for o in others[:3]]))
+    still = sum(1 for n in loose if not graph.edges_for_node(n.id))
+    if not apply:
+        graph._load()
+    return {"loose": len(loose), "links": links, "still_loose": still, "examples": examples}
 
 
 def query(

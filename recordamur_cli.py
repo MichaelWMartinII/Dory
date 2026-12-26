@@ -54,6 +54,19 @@ def cmd_tidy(args, graph: Graph) -> None:
         print("Run again with --apply to do it. Back up first: recordamur backup")
 
 
+def cmd_relink(args, graph: Graph) -> None:
+    stats = session.relink(graph, apply=args.apply)
+    if args.apply:
+        graph.save()
+    verb = "Linked" if args.apply else "Dry run: would link"
+    print(f"{verb} {stats['loose'] - stats['still_loose']} of {stats['loose']} loose facts "
+          f"with {stats['links']} links. {stats['still_loose']} name nothing else and stay loose.")
+    for nid, text, others in stats["examples"]:
+        print(f"  #{nid} {text}\n      → " + "; ".join(others))
+    if not args.apply:
+        print("Run again with --apply to do it. Back up first: recordamur backup")
+
+
 def cmd_get(args, graph: Graph) -> None:
     print(session.get([i for i in " ".join(args.ids).replace(",", " ").split() if i], graph))
 
@@ -859,6 +872,8 @@ def main() -> None:
     t_map.add_argument("--output", type=Path, default=None, help="Save the map here instead of opening it")
 
     # tidy
+    p_relink = sub.add_parser("relink", help="Link facts that are linked to nothing (dry run unless --apply)")
+    p_relink.add_argument("--apply", action="store_true", help="Actually add the links")
     p_tidy = sub.add_parser("tidy", help="Re-split long memories into small facts (dry run unless --apply)")
     p_tidy.add_argument("--apply", action="store_true", help="Actually rewrite the graph")
     p_tidy.add_argument("--undo", action="store_true", help="Rejoin pieces a previous tidy split off")
@@ -984,6 +999,7 @@ def main() -> None:
         "visualize": cmd_visualize,
         "consolidate": cmd_consolidate,
         "tidy": cmd_tidy,
+        "relink": cmd_relink,
         "review-session": cmd_review_session,
         "forget": cmd_forget,
         "receipts": cmd_receipts,

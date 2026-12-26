@@ -33,22 +33,46 @@ def strengthen(traversed_edge_ids: list[str], graph: Graph, delta: float = 0.05)
             edge.last_activated = now
 
 
+def _both_active(graph: Graph, edge) -> bool:
+    a, b = graph.get_node(edge.source_id), graph.get_node(edge.target_id)
+    return a is not None and b is not None and a.zone == ZONE_ACTIVE and b.zone == ZONE_ACTIVE
+
+
+LINK_FLOOR = 0.05
+
+
 def decay(graph: Graph) -> None:
-    """Decay all edge weights proportional to time since last activation."""
+    """
+    Decay all edge weights proportional to time since last activation.
+
+    A link between two current facts weakens to LINK_FLOOR and stays there.
+    It used to fall to nothing about three weeks after its last use and be
+    pruned, while the facts themselves lasted for months, so most older facts
+    ended up linked to nothing.
+    """
     now = now_iso()
     for edge in graph.all_edges():
         if edge.type in STRUCTURAL_EDGE_TYPES:
             continue
         days = _days_since(edge.last_activated)
-        edge.weight = max(0.0, edge.weight - edge.decay_rate * days)
+        weight = max(0.0, edge.weight - edge.decay_rate * days)
+        if _both_active(graph, edge):
+            weight = max(weight, min(edge.weight, LINK_FLOOR))
+        edge.weight = weight
         edge.last_activated = now  # reset so next decay only subtracts the delta since now
 
 
 def prune(graph: Graph, min_weight: float = 0.05) -> int:
-    """Remove edges that have decayed below the minimum weight."""
+    """
+    Remove weak edges that touch a fact no longer current.
+
+    A link between two current facts is kept however weak it is: decay leaves
+    it at LINK_FLOOR, where it barely spreads activation but still says the two
+    are related.
+    """
     to_remove = [
         eid for eid, e in graph._edges.items()
-        if e.weight < min_weight and e.type not in STRUCTURAL_EDGE_TYPES
+        if e.weight < min_weight and e.type not in STRUCTURAL_EDGE_TYPES and not _both_active(graph, e)
     ]
     for eid in to_remove:
         graph.remove_edge(eid)

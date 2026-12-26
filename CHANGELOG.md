@@ -2,6 +2,23 @@
 
 Recordamur was called Dory until version 2.0. Entries below that keep the old name.
 
+## [Unreleased]
+
+### Fixed
+- **Links no longer disappear.** A link lost weight every day it went unused
+  and was deleted about three weeks later, while facts last for months, so a
+  memory kept since spring was mostly loose facts: 150 of 194 on a real one.
+  A link between two current facts now weakens to a floor and stays. Only links
+  to archived facts are pruned.
+- **New facts link to what they are about.** A fact is linked to each project,
+  person or tool it names ("AllergyFind", "SQLite"). A fact that names none is
+  linked to facts sharing at least two key words, where one used to be enough
+  and words like "time" or "/Users" tied unrelated facts together.
+
+### Added
+- `recordamur relink` links current facts that are linked to nothing, by the
+  same rule. It previews unless you pass `--apply`.
+
 ## [2.0.0] — 2026-12-26
 
 ### Added

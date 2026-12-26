@@ -113,6 +113,7 @@ def test_decay_multi_cycle_does_not_compound(graph):
 def test_prune_removes_weak_edges(graph):
     n1 = graph.add_node(NodeType.ENTITY, "A")
     n2 = graph.add_node(NodeType.ENTITY, "B")
+    n2.zone = "archived"
     edge = graph.add_edge(n1.id, n2.id, EdgeType.USES, weight=0.03)
 
     removed = consolidation.prune(graph, min_weight=0.05)
@@ -134,11 +135,32 @@ def test_prune_returns_count_of_removed(graph):
     n1 = graph.add_node(NodeType.ENTITY, "A")
     n2 = graph.add_node(NodeType.ENTITY, "B")
     n3 = graph.add_node(NodeType.ENTITY, "C")
+    n2.zone = "archived"
     graph.add_edge(n1.id, n2.id, EdgeType.USES, weight=0.01)  # weak
     graph.add_edge(n1.id, n3.id, EdgeType.USES, weight=0.9)   # strong
 
     removed = consolidation.prune(graph, min_weight=0.05)
     assert removed == 1
+
+
+def test_links_between_current_facts_are_never_pruned(graph):
+    """Links used to fall to nothing ~3 weeks after last use, orphaning facts that lasted months."""
+    n1 = graph.add_node(NodeType.ENTITY, "A")
+    n2 = graph.add_node(NodeType.ENTITY, "B")
+    edge = graph.add_edge(n1.id, n2.id, EdgeType.CO_OCCURS, weight=0.5)
+    edge.last_activated = _past_iso(200)
+    consolidation.run(graph)
+    assert len(graph.all_edges()) == 1
+    assert graph.all_edges()[0].weight == consolidation.LINK_FLOOR
+
+
+def test_decay_floor_does_not_raise_a_weaker_link(graph):
+    n1 = graph.add_node(NodeType.ENTITY, "A")
+    n2 = graph.add_node(NodeType.ENTITY, "B")
+    edge = graph.add_edge(n1.id, n2.id, EdgeType.CO_OCCURS, weight=0.01)
+    edge.last_activated = _past_iso(30)
+    consolidation.decay(graph)
+    assert edge.weight == 0.01
 
 
 # --- promote_core ---
@@ -204,6 +226,7 @@ def test_run_returns_stats_dict(graph):
 def test_run_prunes_weak_edges(graph):
     n1 = graph.add_node(NodeType.ENTITY, "A")
     n2 = graph.add_node(NodeType.ENTITY, "B")
+    n2.zone = "archived"
     edge = graph.add_edge(n1.id, n2.id, EdgeType.USES, weight=0.03)
     edge.last_activated = _past_iso(100)  # old, will decay further
 
