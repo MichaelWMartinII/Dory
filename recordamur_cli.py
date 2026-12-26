@@ -565,7 +565,8 @@ def _cmd_team(args) -> None:
             print(log(Graph(path=db), args.n, args.by))
         elif args.team_command == "forget":
             cmd_forget(argparse.Namespace(query=args.query, yes=args.yes, node_id=None, cascade=False, only_matching=False,
-                                          json=False, no_vacuum=False, retain_query=False), Graph(path=db))
+                                          json=False, no_vacuum=False, retain_query=False,
+                                          whole_word=args.whole_word), Graph(path=db))
         else:
             _team_serve(args, db, people)
     except ValueError as e:
@@ -842,6 +843,8 @@ def main() -> None:
     t_forget = team.add_parser("forget", help="Erase something from the team's memory for good (a preview unless --yes)")
     t_forget.add_argument("query", nargs="+", help="Search terms. All must match")
     t_forget.add_argument("--yes", action="store_true", help="Actually erase. This cannot be undone")
+    t_forget.add_argument("--whole-word", action="store_true",
+                          help="Match terms only as whole words (\"nasa\" will not match \"nasal\")")
     t_backup = team.add_parser("backup", help="Copy the team's memory and key list, even while the server is running")
     t_backup.add_argument("to", nargs="?", type=Path, help="A folder or a new file (default: a dated file in backups)")
     t_serve = team.add_parser("serve", help="Start the server your team connects to")
