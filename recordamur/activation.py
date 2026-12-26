@@ -87,7 +87,7 @@ def _fts_query(text: str, n: int = 10) -> str:
 
 
 def _whole_word_hits(terms: list[str], text: str) -> int:
-    return sum(1 for t in terms if re.search(rf"\b{re.escape(t)}", text))
+    return sum(1 for t in terms if re.search(rf"\b{re.escape(t)}(?:s|es)?\b", text))
 
 
 def find_seeds(query: str, graph: Graph) -> list[str]:

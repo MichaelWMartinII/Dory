@@ -72,6 +72,18 @@ def test_update_by_id_names_who_changed_it(db):
     assert "Not updated" in as_person(team, "Ben", "team_update", "nope", "x")
 
 
+def test_an_unclear_change_is_pointed_out(db):
+    team = Team(db)
+    old = as_person(team, "Ana", "team_observe", "Payments traffic goes to port 8080 on edge").split("#")[1]
+    said = as_person(team, "Ben", "team_observe", "Payments traffic goes to port 9090 on edge")
+    assert f'#{old} says "Payments traffic goes to port 8080 on edge"' in said and "team_update" in said
+    assert len(Graph(path=db).all_nodes()) == 2
+    # Doing what it says leaves one current fact, not two copies.
+    as_person(team, "Ben", "team_update", old, "Payments traffic goes to port 9090 on edge")
+    assert [n.content for n in Graph(path=db).all_nodes()] == ["Payments traffic goes to port 9090 on edge"]
+    assert "Check" not in as_person(team, "Ben", "team_observe", "The office plant is called Gerald")
+
+
 def test_saying_the_same_thing_keeps_the_first_name(db):
     team = Team(db)
     first = as_person(team, "Ana", "team_observe", "Staging is reset every Sunday night")
@@ -186,6 +198,16 @@ def test_erasing_from_the_command_line(tmp_path):
     assert len(Graph(path=db).all_nodes()) == 1
     assert "Receipt" in run(tmp_path, "team", "forget", "vendor", "--yes").stdout
     assert Graph(path=db).all_nodes(zone=None) == []
+
+
+def test_log(tmp_path):
+    team = Team(tmp_path / ".recordamur" / "team.db")
+    as_person(team, "Ana", "team_observe", "staging-db runs Postgres 15")
+    as_person(team, "Ben", "team_observe", "staging-db runs Postgres 16")
+    lines = run(tmp_path, "team", "log").stdout.splitlines()
+    assert lines[0].endswith("Ben") and lines[1:3] == ["  - staging-db runs Postgres 15  (Ana)", "  + staging-db runs Postgres 16"]
+    assert len(run(tmp_path, "team", "log", "-n", "1").stdout.splitlines()) == 3
+    assert "Ben" not in run(tmp_path, "team", "log", "--by", "ana").stdout.splitlines()[0]
 
 
 def test_command_line(tmp_path):

@@ -1,163 +1,156 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Recordamur</title>
-<meta name="description" content="One memory for your team's AI, or just for yours. Tell it something once, fix it when it changes, and erase what you don't want kept.">
+<meta name="description" content="Self-hosted shared memory for coding agents. An MCP server over one SQLite file, with a name and a history on every fact.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23f1f0ec' stroke-width='2.4'%3E%3Crect width='32' height='32' fill='%23000' stroke='none'/%3E%3Cpath d='M16 8.7A9.2 9.2 0 0 1 16 23.3A9.2 9.2 0 0 1 16 8.7Z' fill='%23ff8a75' stroke='none'/%3E%3Ccircle cx='10.4' cy='16' r='9.2'/%3E%3Ccircle cx='21.6' cy='16' r='9.2'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23101418' stroke-width='2.6'%3E%3Crect width='32' height='32' fill='%23fff' stroke='none'/%3E%3Cpath d='M16 8.7A9.2 9.2 0 0 1 16 23.3A9.2 9.2 0 0 1 16 8.7Z' fill='%23ffd84a' stroke='none'/%3E%3Ccircle cx='10.4' cy='16' r='9.2'/%3E%3Ccircle cx='21.6' cy='16' r='9.2'/%3E%3C/svg%3E">
 <style>
-@font-face{font-family:"STIX Two Text";font-weight:400 700;font-display:swap;src:url(fonts/stix-two-text.woff2)}
-@font-face{font-family:"STIX Two Text";font-style:italic;font-weight:400 700;font-display:swap;src:url(fonts/stix-two-text-italic.woff2)}
-:root{color-scheme:dark;--ink:#f1f0ec;--dim:#a9a8a3;--line:#3a3a38;--pen:#ff8a75;--fog:#c5cdd3;--stone:#14181b;--g:max(20px,5vw)}
+@font-face{font-family:"IBM Plex Sans";font-weight:100 700;font-display:swap;src:url(fonts/ibm-plex-sans.woff2)}
+@font-face{font-family:"IBM Plex Mono";font-weight:400;font-display:swap;src:url(fonts/ibm-plex-mono.woff2)}
+@font-face{font-family:"IBM Plex Mono";font-weight:600;font-display:swap;src:url(fonts/ibm-plex-mono-600.woff2)}
+:root{color-scheme:light;--ink:#101418;--soft:#2f373e;--dim:#59626b;--line:#cdd3d8;--mark:#ffd84a;--g:max(18px,4vw)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#000;color:var(--ink);font:19px/1.55 "STIX Two Text",Georgia,serif;overflow-x:clip}
-h1,h2,h3,p,ul{margin:0;font-weight:400}p,dd{text-wrap:pretty}
-h1{font-size:clamp(38px,4.4vw,64px);line-height:1.06;letter-spacing:-.015em;text-wrap:balance}
-h2{font-size:clamp(30px,3.6vw,48px);line-height:1.12;text-wrap:balance}
-h3{font-size:23px;line-height:1.3}
-p{max-width:34em}a{color:inherit;text-underline-offset:5px;text-decoration-thickness:1px}
-code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-:focus-visible{outline:2px solid currentColor;outline-offset:4px}
-.in{padding-inline:var(--g);max-width:1480px;margin:auto}
-nav{display:flex;align-items:center;gap:4px 30px;padding-block:18px}
-nav a{min-height:44px;display:flex;align-items:center;text-decoration:none}nav a:hover{text-decoration:underline}
-nav .name{font-size:25px;gap:14px;margin-right:auto}nav svg{width:32px;height:26px}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd,pre,table{margin:0}
+h1{font-size:clamp(33px,3.9vw,54px);line-height:1.06;letter-spacing:-.025em;font-weight:600;text-wrap:balance}
+h2{font-size:clamp(25px,2.3vw,32px);line-height:1.15;letter-spacing:-.015em;font-weight:600;text-wrap:balance}
+h3{font-size:16px;font-weight:600}
+p{max-width:64ch;text-wrap:pretty}a{color:inherit;text-underline-offset:4px}
+code,pre,.m{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+code{font-size:.92em;overflow-wrap:anywhere}pre{font-size:14px;line-height:1.65;overflow-x:auto}
+mark{background:var(--mark);color:inherit;padding:1px 4px}s{color:var(--dim)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 button{font:inherit;color:inherit;background:none;border:0;min-height:44px;padding:0;cursor:pointer}
-button:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
-
-.show{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:0 clamp(32px,5vw,88px);min-height:min(780px,calc(100svh - 82px));padding-block:clamp(20px,5vh,56px) 48px}
-.tell{display:flex;flex-direction:column}
-.steps{display:flex;gap:0 26px;margin-top:clamp(28px,6vh,64px);border-bottom:1px solid var(--line)}
-.steps button{color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px}
-.steps button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
-.steps button:hover,.tabs button:hover{text-decoration:none;color:inherit}
-.talk{min-height:12.4em;padding-top:24px}
-.talk p+p{margin-top:16px}.talk small{display:block;font-size:16px;color:var(--dim)}
-.talk code{font-size:16px;overflow-wrap:anywhere}
-.play{align-self:flex-start;color:var(--dim);font-size:16px}
-
-.stage{position:relative;min-height:540px}
-.stage svg.web{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:#6d6c68;stroke-width:1.2}
-.web path{transition:opacity .6s,stroke .6s,stroke-dashoffset 1.1s;stroke-dasharray:1;stroke-dashoffset:0}
-.f{position:absolute;margin:0;max-width:none;line-height:1.2;transition:opacity .7s,color .7s}
-.big{font-size:clamp(36px,5vw,78px);letter-spacing:-.02em;left:0;top:22%;white-space:nowrap}
-.run{font-size:clamp(23px,2.2vw,33px);left:24%;top:54%}
-.mail{font-size:clamp(23px,2.2vw,33px);left:46%;top:79%}
-.wifi{font-size:20px;left:52%;top:3%;color:var(--dim)}
-.noon{font-size:20px;left:0;top:93%;color:var(--dim)}
-.fix{position:relative;display:inline-block}
-.fix s{text-decoration:none;transition:color .5s}
-.fix svg{position:absolute;overflow:visible;fill:none;stroke:var(--pen);stroke-width:2.6;stroke-linecap:round;left:-3%;top:38%;width:106%;height:26%}
-.fix i{position:absolute;left:4%;bottom:88%;color:var(--pen);font-size:.84em;line-height:1}
-.fix svg,.fix i{clip-path:inset(-20% 105% -30% -5%);transition:clip-path .7s ease-out}
-.fix i{transition-delay:.55s}
-.blank{position:absolute;left:0;right:0;bottom:.1em;border-bottom:1px solid var(--dim);opacity:0;transition:opacity .7s .5s}
-.mail span:first-child{transition:opacity .9s}
-
-[data-step="1"] .fix svg,[data-step="1"] .fix i{transition:none}
-.stage:not([data-step="1"]) .fix s{color:#8b8a85}
-.stage:not([data-step="1"]) .fix svg,.stage:not([data-step="1"]) .fix i{clip-path:inset(-20% -5% -30% -5%)}
-[data-step="2"] .f:not(.big){opacity:.42}
-[data-step="3"] .web path{stroke:var(--ink);stroke-width:2}
-[data-step="3"] .wifi,[data-step="3"] .noon{opacity:.28}
-[data-step="4"] .mail span:first-child{opacity:0}[data-step="4"] .blank{opacity:1}
-[data-step="4"] #l2{opacity:0}
-.new .f{opacity:0}.new .web path{stroke-dashoffset:1}
-.new .f,.new .web path{transition:none}
-
-section{padding-block:clamp(64px,9vw,128px);border-top:1px solid var(--line)}
-.graph{padding-block:clamp(44px,5vw,72px)}.top{display:grid;grid-template-columns:1fr 1fr;gap:20px 88px}.graph .top{align-items:end;margin-bottom:30px}.why p+p{margin-top:18px}
-.also{display:grid;grid-template-columns:1fr 1fr;gap:0 88px;margin:48px 0 0}
-.also div{border-top:1px solid var(--line);padding-block:24px 34px}.also dt{font-size:25px;line-height:1.3}.also dd{margin:8px 0 0;color:#d5d3cd;max-width:32em}
-.pick{display:grid;grid-template-columns:1fr 1fr;gap:40px 88px;margin-top:48px}
-.pick ul{list-style:none;margin:16px 0 0;padding:0}.pick li{padding-block:14px;border-top:1px solid var(--line)}
-.morning,footer{background:var(--fog);color:var(--stone)}.morning{border:0;padding-bottom:64px}
-.morning p{margin-top:22px}
-.tabs{display:flex;flex-wrap:wrap;gap:4px 32px;margin:40px 0 24px;border-bottom:1px solid #7f898f}
-.tabs button{border-bottom:2px solid transparent;margin-bottom:-1px}.tabs button[aria-pressed=true]{border-color:var(--stone)}
-.cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:start;min-height:150px}
-pre{margin:0;font-size:16px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
-footer .in{display:flex;flex-wrap:wrap;gap:4px 32px;align-items:center;padding-block:20px 30px}
-footer .in>:first-child{margin-right:auto}footer a{min-height:44px;display:flex;align-items:center}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-
-@media(max-width:900px){
-.show{display:flex;flex-direction:column;min-height:0;padding-top:12px}.tell{display:contents}.stage{order:1;margin-top:32px}.play{order:2;margin-top:14px}.talk{order:3}
-.steps{margin-top:26px;justify-content:space-between;gap:0 12px}.talk{min-height:13.6em;padding-top:12px}#copy{justify-self:start}
-.stage{min-height:clamp(380px,72vw,520px);width:100%;max-width:640px}
-.big{font-size:clamp(26px,8.5vw,60px);top:24%}
-.run{left:12%;top:52%}.mail{left:22%;top:75%}.wifi{left:0;top:0;font-size:18px}.noon{left:0;top:94%;font-size:18px}
-.pick,.also,.top{grid-template-columns:minmax(0,1fr)}.cmd{grid-template-columns:minmax(0,1fr)}
-}
-@media(max-width:480px){nav a.wide{display:none}nav{gap:4px 16px;font-size:18px}nav .name{gap:9px;font-size:21px;white-space:nowrap}nav svg{flex:none;width:28px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.in{padding-inline:var(--g);max-width:1360px;margin:auto}
+nav{display:flex;align-items:center;gap:0 26px;border-bottom:1px solid var(--ink)}
+nav a{min-height:56px;display:flex;align-items:center;text-decoration:none}nav a:hover{text-decoration:underline}
+nav .name{font-size:19px;font-weight:600;gap:11px;margin-right:auto}nav svg{width:30px;height:25px;flex:none}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px clamp(32px,5vw,80px);padding-block:clamp(32px,4.5vw,64px) clamp(44px,5vw,72px)}
+.top p{font-size:18px;margin-top:22px;color:var(--soft)}
+.get{margin-top:30px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);display:flex;gap:16px;align-items:center;justify-content:space-between}
+.get code{font-size:15px;padding-block:12px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;margin-top:26px;font-size:15px}.facts dt{color:var(--dim)}
+.run{display:grid}
+.run>div{border-top:1px solid var(--line);padding:14px 0 16px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 20px}
+.run>div:first-child{border-color:var(--ink)}.run>div:last-child{border-bottom:1px solid var(--ink)}
+.run b{display:block}.run small{color:var(--dim);font-size:14px;line-height:1.35;display:block}
+.run pre{font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--dim)}.run pre b{display:inline;font-weight:400;color:var(--ink)}.run pre mark{color:var(--ink)}
+section{border-top:1px solid var(--ink)}
+section>.in{padding-block:clamp(40px,4.6vw,68px)}
+.two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px clamp(32px,5vw,80px)}
+.two>div:first-child p{margin-top:14px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:400;color:var(--dim);font-size:14px;padding:0 16px 8px 0}
+td{border-top:1px solid var(--line);padding:11px 16px 11px 0;vertical-align:top}tr>:last-child{padding-right:0}
+tbody tr:first-child td{border-color:var(--ink)}.api td:first-child{white-space:nowrap;padding-right:32px}td.n{white-space:nowrap;font-weight:600}
+.head{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:14px clamp(32px,5vw,80px);margin-bottom:26px}.head p{color:var(--soft)}
+.bars{display:grid;gap:14px}.bars div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center}
+.bars i{display:flex;align-items:center;gap:10px;font-style:normal;white-space:nowrap}.bars i::before{content:"";height:26px;width:var(--w);background:var(--ink)}
+.note{font-size:14px;color:var(--dim);margin-top:20px}
+.lim{display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(32px,4vw,64px)}.lim div{border-top:1px solid var(--line);padding:14px 0 20px}.lim p{color:var(--soft);margin-top:3px}
+.tabs{display:flex;flex-wrap:wrap;gap:0 24px;border-bottom:1px solid var(--ink)}
+.tabs button{border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--dim)}.tabs button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
+.cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 24px;align-items:start;padding-top:18px;min-height:236px}.cmd pre{white-space:pre-wrap;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--ink)}footer .in{display:flex;flex-wrap:wrap;gap:0 28px;align-items:center;padding-block:14px 26px;font-size:15px}footer .in>:first-child{margin-right:auto}footer a{min-height:44px;display:flex;align-items:center}
+@media(max-width:960px){.top,.two,.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){nav{gap:0 18px}nav a.wide{display:none}.run>div{grid-template-columns:minmax(0,1fr);gap:6px}.run small{display:inline;margin-left:8px}.run b.w{display:inline}.lim{grid-template-columns:minmax(0,1fr)}
+.fold thead{display:none}.fold tr{display:block;border-top:1px solid var(--line);padding:12px 0}.fold tbody tr:first-child{border-color:var(--ink)}.fold td,.api td:first-child{display:block;border:0;padding:2px 0;white-space:normal}.cmp td::before{content:"Stored";display:inline-block;width:62px;color:var(--dim);font-weight:400}.cmp td:nth-child(2)::before{content:"New"}.cmp td:nth-child(3)::before{content:"Result"}.cmd{grid-template-columns:minmax(0,1fr)}.cmd button{justify-self:start;order:-1}}
 </style></head><body>
-<header class="in"><nav><a class="name" href="#top"><svg viewBox="0 0 32 26" fill="none" stroke="#f1f0ec" stroke-width="1.7" aria-hidden="true"><path d="M16 5.6A9.2 9.2 0 0 1 16 20.4A9.2 9.2 0 0 1 16 5.6Z" fill="#ff8a75" stroke="none"/><circle cx="10.5" cy="13" r="9.2"/><circle cx="21.5" cy="13" r="9.2"/></svg>Recordamur</a><a class="wide" href="#graph">Try it</a><a class="wide" href="#team">For teams</a><a href="#install">Install</a><a href="https://github.com/MichaelWMartinII/Dory">GitHub</a></nav></header>
+<header class="in"><nav><a class="name" href="#top"><svg viewBox="0 0 32 26" fill="none" stroke="#101418" stroke-width="2" aria-hidden="true"><path d="M16 5.6A9.2 9.2 0 0 1 16 20.4A9.2 9.2 0 0 1 16 5.6Z" fill="#ffd84a" stroke="none"/><circle cx="10.5" cy="13" r="9.2"/><circle cx="21.5" cy="13" r="9.2"/></svg>Recordamur</a><a class="wide" href="#writes">Writes</a><a class="wide" href="#map">Map</a><a class="wide" href="#limits">Limits</a><a href="#setup">Setup</a><a href="https://github.com/MichaelWMartinII/Dory">Source</a></nav></header>
 <main id="top">
-<div class="in show">
-<div class="tell">
-<h1>One memory for your team’s AI. Fix it once, for everyone.</h1>
-<div class="steps" id="steps" role="group" aria-label="See what it does"><button aria-pressed="true">Tell it</button><button aria-pressed="false">Correct it</button><button aria-pressed="false">Ask it</button><button aria-pressed="false">Erase it</button></div>
-<div class="talk" id="talk" aria-live="polite"><p><small>Ana</small>The launch is on June 12. I’m running it, and I’d rather get email than calls.</p><p><small>What happens</small>Each fact is saved, and related facts are joined up.</p></div>
-<button class="play" id="play">Pause</button>
+<div class="in top"><div>
+<h1>Shared memory for your team’s coding agents, with blame.</h1>
+<p>A self-hosted MCP server over one SQLite file. When one engineer’s agent learns that something changed, everyone’s agent gets the new value. The old value stays in the history, with both names.</p>
+<div class="get"><code id="pip">pip install 'recordamur[team]'</code><button data-copy="pip">Copy</button></div>
+<dl class="facts"><dt>Clients</dt><dd>Claude Code, Codex, Cursor, or any MCP client that can send a header</dd><dt>Storage</dt><dd>SQLite and FTS5. No vector database, no model calls to save or search</dd><dt>License</dt><dd>Apache 2.0, Python 3.11+</dd></dl>
 </div>
-<div class="stage" id="stage" data-step="1" aria-hidden="true">
-<svg class="web"><path id="l1" pathLength="1"/><path id="l2" pathLength="1"/></svg>
-<p class="f wifi">The wifi password changes monthly</p>
-<p class="f run">Ana is running the launch</p>
-<p class="f big">The launch is on <span class="fix"><s>June 12</s><svg viewBox="0 0 100 24" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M0 15C24 9 41 13 58 10S86 8 100 9"/></svg><i>June 26</i></span></p>
-<p class="f mail"><span>Ana prefers email to calls</span><span class="blank"></span></p>
-<p class="f noon">The team eats lunch at noon</p>
-</div>
-</div>
-<section class="graph" id="graph"><div class="in"><div class="top"><h2>Ask one thing. It follows the links to the rest.</h2>
-<p>This is six months of a made-up team’s memory. Ask where beginners should start, and it finds a trail that never mentions beginners. Every fact says who saved it. Drag the date back to see what the team knew then.</p></div>
-<div id="map"><noscript>The map needs JavaScript.</noscript></div></div></section>
-<section id="team"><div class="in"><div class="top"><h2>Share one with the people you work with.</h2><p>One computer keeps the team’s memory. Everyone connects the AI tool they already use. When a fact changes, one person fixes it, and everybody’s AI has it right from then on.</p></div><dl class="also">
-<div><dt>Each fact has a name on it.</dt><dd>You can see who saved it, who changed it, and what it said before.</dd></div>
-<div><dt>Everyone gets their own key.</dt><dd>When someone leaves, turn off theirs. Nobody else has to do anything.</dd></div>
-<div><dt>Your own memory stays yours.</dt><dd>The team’s is a separate file. A fact goes there only when it’s saved for the team.</dd></div>
-<div><dt>You decide where it lives.</dt><dd>It runs on a computer you choose. There’s no service of ours in the middle.</dd></div>
-</dl></div></section>
-<section><div class="in"><h2>It looks after itself, too.</h2><dl class="also">
-<div><dt>It keeps answers short.</dt><dd>Your AI gets the few facts that matter, best first, instead of a pile of old notes.</dd></div>
-<div><dt>It works for just you, too.</dt><dd>Claude Code, Codex and Cursor on your computer can all use one memory. A browser extension shows it beside Claude, ChatGPT, Gemini and Perplexity.</dd></div>
-<div><dt>Old facts go quiet.</dt><dd>Ones that haven’t come up in a long while can drop out of answers. They’re kept, not deleted, and you can still see them on the map.</dd></div>
-<div><dt>It can pick up facts by itself.</dt><dd>Turn it on, and a model of your choice pulls facts out of your conversations. That model can run on your own computer.</dd></div>
-<div><dt>It remembers how, as well as what.</dt><dd>People, events, preferences, opinions and step-by-step instructions each have their own kind.</dd></div>
-<div><dt>You can see all of it.</dt><dd>One command opens your own memory, or the team’s, in the map above. The map loads nothing from the web.</dd></div>
-</dl></div></section>
-<section><div class="in"><h2>You might only need a notes file.</h2><div class="pick"><div><h3>Stay with notes if</h3><ul><li>You have a few hundred facts or fewer</li><li>You like tidying them by hand</li><li>Your AI usually opens the right file</li></ul></div><div><h3>Use Recordamur if</h3><ul><li>Facts change, and old versions keep coming back</li><li>Several people or AI tools should share one memory</li><li>You want to erase something and check that it’s gone</li></ul></div></div></div></section>
-<section class="morning" id="install"><div class="in"><h2>Add it to the AI tools you already use.</h2><p>Your memories stay in one file on your computer, and the team’s in one file on a computer you choose. There’s no account to make, and it’s free.</p><div class="tabs" id="tabs" role="group" aria-label="Choose your tool"></div><div class="cmd"><pre id="code"></pre><button id="copy">Copy</button></div></div></section>
+<div class="run" aria-label="Three people's tools using one memory">
+<div><div><b class="w">ana</b><small>Claude Code</small></div><pre><b>team_observe("staging-db runs Postgres 15 on port 5432")</b>
+Saved for the team: #79241a91</pre></div>
+<div><div><b class="w">ben</b><small>Codex, 53 days later</small></div><pre><b>team_observe("staging-db runs Postgres 16 on port 5432")</b>
+Saved for the team: #8375202f; Corrected (old version kept
+as history): #79241a91 → #8375202f</pre></div>
+<div><div><b class="w">priya</b><small>Cursor</small></div><pre><b>team_query("which postgres is staging on?")</b>
+- [CONCEPT] staging-db runs <mark>Postgres 16</mark> on port 5432
+  — replaces: "staging-db runs <s>Postgres 15</s> on port 5432"
+  — <mark>changed by ben</mark>, 2026-03-02  #8375202f</pre></div>
+<div><div><b class="w">server</b><small>recordamur team log</small></div><pre>8375202f  2026-03-02 12:00  ben
+  - staging-db runs Postgres 15 on port 5432  (ana)
+<b>  + staging-db runs Postgres 16 on port 5432</b></pre></div>
+</div></div>
+
+<section id="writes"><div class="in two"><div><h2>What happens to a write</h2><p>Every new fact is compared with what’s stored, by rules, inside one lock. If it’s clearly the same statement with a new value, it replaces the old one. If it isn’t clear, both stay and the agent is told which fact to check.</p><p>A wrong merge hides something true. A missed one costs a follow-up call.</p></div>
+<table class="fold cmp"><thead><tr><th>Stored</th><th>New</th><th>Result</th></tr></thead><tbody>
+<tr><td>The pool limit is 50 per pod</td><td>The pool limit is 80 per pod</td><td class="n"><mark>Replaces it</mark></td></tr>
+<tr><td>The v3 launch is on March 10</td><td>The v3 launch is on March 24</td><td class="n"><mark>Replaces it</mark></td></tr>
+<tr><td>Deploys need two approvals</td><td>Deploys need two approvals</td><td class="n">Already known</td></tr>
+<tr><td>Payments traffic goes to port 8080 on edge</td><td>Payments traffic goes to port 9090 on edge</td><td class="n">Keeps both, asks</td></tr>
+<tr><td>Room 101 has a projector</td><td>Room 102 has a projector</td><td class="n">Keeps both</td></tr>
+</tbody></table></div></section>
+
+<section id="map"><div class="in"><div class="head"><h2>Query it here</h2><p>Five months of a made-up platform team. Search is BM25 plus three hops along the links, so an answer can include facts that share no words with your question. This runs the same ranking in your browser. Drag the date to see what was known then.</p></div>
+<div id="view"><noscript>The map needs JavaScript.</noscript></div></div></section>
+
+<section><div class="in two"><div><h2>The interface</h2><p>Five tools over MCP, at <code>/mcp</code>. Your own memory runs separately over stdio, with its own <code>memory_*</code> tools and its own file.</p></div>
+<table class="fold api"><thead><tr><th>Call</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>team_query(topic, budget_tokens)</code></td><td>Ranked index, one line per fact with its id and author. Stops at the token budget, 800 by default.</td></tr>
+<tr><td><code>team_get(ids)</code></td><td>Full text, dates, authors and links.</td></tr>
+<tr><td><code>team_observe(content, node_type)</code></td><td>Saves a fact. Long text is split into separate facts.</td></tr>
+<tr><td><code>team_update(id, content)</code></td><td>Replaces a fact. An old id is followed to its current version, so history can’t fork.</td></tr>
+<tr><td><code>team_people()</code></td><td>Who has a key.</td></tr>
+<tr><td><code>$ recordamur team log --by ben</code></td><td>Review what someone’s agent has been saving.</td></tr>
+<tr><td><code>$ recordamur team forget "old vendor"</code></td><td>Deletes from the rows, the search index and free pages, and writes a hash-chained receipt. Only at the command line, never as a tool.</td></tr>
+</tbody></table></div></section>
+
+<section><div class="in two"><div><h2>Speed</h2><p>Median time for one <code>team_query</code> through the HTTP app, by number of stored facts. Writes take about as long.</p></div>
+<div><div class="bars"><div><span>100 facts</span><i style="--w:5%">10 ms</i></div><div><span>1,000</span><i style="--w:17%">35 ms</i></div><div><span>5,000</span><i style="--w:74%">150 ms</i></div></div>
+<p class="note">Measured on one 2.3 GHz Xeon cloud machine with four cores, one client, two links per fact, network not included. The graph is read from disk on every request, which keeps the server simple and makes time grow with size. Plan on thousands of facts, not millions.</p>
+<p class="note">Recall: version 1.0 answered 424 of 500 LongMemEval questions correctly (84.8%, with a Haiku judge). Search has been rewritten since, and that hasn’t been run again.</p></div></div></section>
+
+<section id="limits"><div class="in two"><div><h2>Security and limits</h2><p>Read these before you put anything real in it.</p></div><div class="lim">
+<div><h3>One key per person</h3><p>256-bit, stored as a SHA-256 hash, checked on every request. Remove someone and their next call gets a 401.</p></div>
+<div><h3>No https, no start</h3><p>It binds to localhost. On any other address it needs a certificate, or a flag that says a proxy or VPN handles it.</p></div>
+<div><h3>No roles</h3><p>Anyone with a key can read and change everything. History shows who did.</p></div>
+<div><h3>A name means a key</h3><p>“Changed by ben” means Ben’s tool wrote it. It doesn’t mean Ben checked it.</p></div>
+<div><h3>Facts are untrusted input</h3><p>Agents are told to treat stored facts as information, not instructions. That lowers the risk of prompt injection. It doesn’t remove it.</p></div>
+<div><h3>No OAuth yet</h3><p>Clients that can only sign in through a browser can’t connect.</p></div>
+<div><h3>One server</h3><p>One process, one file, no replication. Back it up the way you back up any SQLite database.</p></div>
+<div><h3>When a file is enough</h3><p>If your team’s facts fit in a CLAUDE.md that people keep current, use that. It’s simpler.</p></div>
+</div></div></section>
+
+<section id="setup"><div class="in two"><div><h2>Setup</h2><p>One machine runs the server. Everyone else adds an address and a key to the tool they already use.</p></div><div><div class="tabs" id="tabs" role="group" aria-label="Choose what to set up"></div><div class="cmd"><pre id="code"></pre><button data-copy="code">Copy</button></div></div></div></section>
 </main>
-<footer><div class="in"><span>Open source, Apache 2.0. Formerly Dory.</span><a href="https://github.com/MichaelWMartinII/Dory#readme">Full guide</a><a href="https://michaelwmartinjr.com/">Made by Michael Martin</a></div></footer>
+<footer><div class="in"><span>Recordamur is Latin for “we remember”. Formerly Dory.</span><a href="https://github.com/MichaelWMartinII/Dory#readme">Documentation</a><a href="https://michaelwmartinjr.com/">Made by Michael Martin</a></div></footer>
 <script src="graph-view.js"></script><script src="demo-data.js"></script>
 <script>{
-recordamurGraph(document.getElementById('map'),DEMO,{questions:DEMO_QUESTIONS,intro:true});
-const $=i=>document.getElementById(i),stage=$('stage'),steps=[...$('steps').children],play=$('play');
-const say=[
-[['Ana','The launch is on June 12. I’m running it, and I’d rather get email than calls.'],['What happens','Each fact is saved, and related facts are joined up.']],
-[['Ben','The launch moved to June 26.'],['What happens','The new date takes over for the whole team. The old one is kept as history, with both names.']],
-[['Priya, weeks later','Who do I ask about the launch?'],['Priya’s AI','Ana, by email. It’s on June 26 now. Ben changed it from June 12.']],
-[['You run','recordamur team forget "prefers email"'],['What happens','It shows you what will go. Once you confirm, the fact is erased, and you can check that it’s gone.']]];
-let at=0,timer,going=false;
-const box=e=>{const a=e.getBoundingClientRect(),b=stage.getBoundingClientRect();return{l:a.left-b.left,r:a.right-b.left,t:a.top-b.top,b:a.bottom-b.top,w:a.width}};
-const draw=()=>{const q=s=>box(stage.querySelector(s)),run=q('.run'),big=q('.big'),mail=q('.mail');
-// Ana's two facts are joined to each other; the first is joined to the launch.
-const line=(a,b)=>`M${a.l+a.w*.3} ${a.b+8}L${b.l+b.w*.3} ${b.t-8}`;$('l1').setAttribute('d',line(big,run));$('l2').setAttribute('d',line(run,mail))};
-const go=i=>{const first=i===0&&stage.dataset.step!=='1';at=i;stage.dataset.step=i+1;steps.forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
-$('talk').replaceChildren(...say[i].map(([w,t])=>{const p=document.createElement('p'),s=document.createElement('small');s.textContent=w;const c=w==='You run'?document.createElement('code'):document.createTextNode(t);if(c.tagName)c.textContent=t;p.append(s,c);return p}));
-if(first)enter()};
-const enter=()=>{stage.classList.add('new');void stage.offsetWidth;stage.classList.remove('new')};
-const stop=()=>{clearTimeout(timer);going=false;play.textContent='Play'};
-const next=()=>{timer=setTimeout(()=>{if(at===3)return stop();go(at+1);next()},5200)};
-const start=()=>{going=true;play.textContent='Pause';next()};
-steps.forEach((b,i)=>b.onclick=()=>{stop();go(i)});
-play.onclick=()=>{if(going)return stop();go(at===3?0:at+1);start()};
-new ResizeObserver(draw).observe(stage);document.fonts.ready.then(draw);
-if(matchMedia('(prefers-reduced-motion:reduce)').matches)stop();else{enter();start()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&going)stop()});
+recordamurGraph(document.getElementById('view'),DEMO,{questions:DEMO_QUESTIONS});
+const $=i=>document.getElementById(i);
+const T={
+Server:`pip install 'recordamur[team]'
+recordamur team add ana --url https://memory.example.com:7342
+recordamur team add ben --url https://memory.example.com:7342
+recordamur team serve --host 0.0.0.0 --cert cert.pem --cert-key key.pem`,
+'Claude Code':`# "team add" prints this with your key filled in
+claude mcp add --scope user --transport http recordamur-team \\
+  https://memory.example.com:7342/mcp \\
+  --header "Authorization: Bearer $RECORDAMUR_TEAM_KEY"`,
+Codex:`# ~/.codex/config.toml
+[mcp_servers.recordamur-team]
+url = "https://memory.example.com:7342/mcp"
+bearer_token_env_var = "RECORDAMUR_TEAM_KEY"`,
+Cursor:`// ~/.cursor/mcp.json
+{
+  "mcpServers": {
+    "recordamur-team": {
+      "url": "https://memory.example.com:7342/mcp",
+      "headers": { "Authorization": "Bearer YOUR_KEY" }
+    }
+  }
+}`,
+'Just me':`pip install 'recordamur[mcp]'
+claude mcp add --scope user recordamur -- "$(which recordamur-mcp)"
 
-const T={'Claude Code':"pip install 'recordamur[mcp]'\nclaude mcp add --scope user recordamur -- \"$(which recordamur-mcp)\"",'With a team':"# on the computer that keeps it\npip install 'recordamur[team]'\nrecordamur team add Ana      # prints Ana's key and setup command\nrecordamur team serve        # the guide covers https",'Cursor or Claude Desktop':'{\n  "mcpServers": {\n    "recordamur": { "command": "/full/path/to/recordamur-mcp" }\n  }\n}','Python':'from recordamur import Memory\n\nmem = Memory()\nmem.observe("The launch is on June 12")\nprint(mem.query("launch"))'};
-const tab=k=>{$('code').textContent=T[k];[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===k))};
-Object.keys(T).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>tab(k);$('tabs').append(b)});tab('Claude Code');
-$('copy').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText($('code').textContent);b.textContent='Copied'}catch{b.textContent='Select to copy'}setTimeout(()=>b.textContent='Copy',1600)};
+# no server: stdio, and one file at ~/.recordamur/recordamur.db`};
+const tab=k=>{$('code').textContent=T[k];for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.textContent===k)};
+for(const k in T){const b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=()=>tab(k);$('tabs').append(b)}tab('Server');
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText($(b.dataset.copy).textContent);b.textContent='Copied'}catch{b.textContent='Select to copy'}setTimeout(()=>b.textContent='Copy',1600)});
 }</script></body></html>

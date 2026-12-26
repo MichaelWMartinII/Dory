@@ -26,7 +26,8 @@ _FILLER = {"a", "an", "the", "now", "currently", "just"}
 _DATE_VERBS = {"is", "are", "expires", "ends", "starts", "begins"}
 _VERBS = _DATE_VERBS | {
     "has", "have", "costs", "cost", "takes", "uses", "equals", "allows", "lasts",
-    "weighs", "earns", "pays", "needs", "supports",
+    "weighs", "earns", "pays", "needs", "supports", "runs", "requires", "keeps",
+    "retains", "defaults", "listens", "polls", "retries", "gets",
 }
 # An event is something that happened and is never corrected by the next one,
 # unless it is a plan: a deadline can move.
@@ -71,12 +72,16 @@ def corrects(new: str, old: str, event: bool = False) -> bool:
             return plain.replace("no longer ", "") == other.replace("no longer ", "")
     if at < 0 or _shape(old)[0] != shape:
         return False
+    # A value before the verb is part of the name ("The v3 launch is on…"), so look past it.
+    verb = next((i for i, w in enumerate(shape) if w in _VERBS), len(shape))
+    k = shape[:verb].count("\0")
     mine, theirs = list(_VALUE.finditer(new)), list(_VALUE.finditer(old))
     a, b = _values(new), _values(old)
-    if len(a) != len(b) or a[0] == b[0] or a[1:] != b[1:]:
+    if len(a) != len(b) or k >= len(a) or a[k] == b[k] or a[:k] + a[k + 1:] != b[:k] + b[k + 1:]:
         return False
-    dated = bool(mine[0].group("date") or theirs[0].group("date"))
-    before = set(shape[:at])
+    stands = [i for i, w in enumerate(shape) if w == "\0"][k]
+    dated = bool(mine[k].group("date") or theirs[k].group("date"))
+    before = set(shape[:stands])
     if event and not before & _PLANS:
         return False
     return bool(before & (_DATE_VERBS if dated else _VERBS))

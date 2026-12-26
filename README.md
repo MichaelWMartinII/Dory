@@ -1,6 +1,6 @@
 # Recordamur
 
-Memory for AI agents that you can correct, for one person or a whole team. Graph-based retrieval, principled forgetting, and a local SQLite-backed memory graph. No server needed for your own; [one command](#share-one-memory-with-your-team) starts one for a team. The name is Latin for "we remember".
+Shared memory for coding agents, with a name and a history on every fact. An MCP server over one SQLite file: [host one for your team](#share-one-memory-with-your-team), or use it alone over stdio with no server. The name is Latin for "we remember".
 
 ```bash
 pip install recordamur
@@ -157,8 +157,13 @@ For Cursor, in `~/.cursor/mcp.json`:
 | `recordamur team list` | Who has a key |
 | `recordamur team remove Ben` | Ben's key stops working at once. What Ben saved stays |
 | `recordamur team add Ana --new-key` | Replaces a lost key |
+| `recordamur team log --by Ben` | The latest saves and corrections, newest first, like a commit log |
 | `recordamur team map https://memory.example.com:7342` | Opens the team's memory as a map |
 | `recordamur team forget "old vendor"` | Previews an erasure; add `--yes` to do it. Run it on the computer that keeps the memory |
+
+When a new fact is clearly an old one with a new value ("The pool limit is 50" / "The pool limit is 80"), it replaces it. When it isn't clear, both are kept, and the agent is told which fact to check and what to call.
+
+Speed: a query or a write takes about 10 ms with 100 facts, 35 ms with 1,000 and 150 ms with 5,000 (median, one client on a 2.3 GHz cloud machine, network not included). The graph is read from disk on every request, so time grows with size.
 
 Good to know:
 
@@ -167,6 +172,7 @@ Good to know:
 - **The name on a fact is the name of the key that saved it.** It tells you whose tool wrote it, not that they checked it.
 - **Connections beyond your own computer need https.** Without a certificate the server refuses to start, unless you pass `--plain-http` because a VPN or an https proxy already protects it.
 - **Apps that can only sign in with OAuth can't connect yet.** Any MCP client that can send an `Authorization` header can.
+- **Stored facts are untrusted input.** Agents are told to treat them as information, not instructions, which lowers the risk of prompt injection but does not remove it.
 - **Back up `team.db`** like anything else the team relies on.
 
 ### MCP server
@@ -271,7 +277,7 @@ Saving memories from your chats is off until you turn it on in the extension's o
 recordamur visualize
 ```
 
-This opens your memory as a map in the browser. Ask it a question and watch which facts it finds and how it reached them, or drag the date back to see what it knew then. Corrections are written in above the value they replaced.
+This opens your memory as a map in the browser. Ask it a question and watch which facts it finds and how it reached them, or drag the date back to see what it knew then. Corrections are highlighted above the value they replaced.
 
 **[Try it with a made-up memory →](https://michaelwmartinii.github.io/Dory/demo.html)**
 

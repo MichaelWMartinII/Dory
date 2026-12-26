@@ -23,7 +23,7 @@ from pathlib import Path
 
 from . import session
 from .graph import Graph
-from .schema import NodeType, now_iso
+from .schema import EdgeType, NodeType, now_iso
 from .visualize import render_html
 
 DEFAULT_PORT = 7342
@@ -104,6 +104,25 @@ class People:
             if secrets.compare_digest(given, p["key_sha256"]):
                 found = name
         return found
+
+
+def log(graph: Graph, limit: int = 20, by: str = "") -> str:
+    """The latest saves and corrections, newest first, the way a commit log reads."""
+    replaced = {e.source_id: graph.get_node(e.target_id) for e in graph.all_edges() if e.type == EdgeType.SUPERSEDES}
+    out = []
+    for n in sorted(graph.all_nodes(zone=None), key=lambda n: n.created_at, reverse=True):
+        who = n.metadata.get("by", "?")
+        if by and who.casefold() != by.casefold():
+            continue
+        out.append(f"{n.id}  {n.created_at[:16].replace('T', ' ')}  {who}")
+        old = replaced.get(n.id)
+        if old is not None:
+            out.append(f"  - {old.content}  ({old.metadata.get('by', '?')})")
+        out.append(f"  + {n.content}")
+        limit -= 1
+        if limit <= 0:
+            break
+    return "\n".join(out) or "Nothing saved yet."
 
 
 INSTRUCTIONS = (
@@ -212,7 +231,8 @@ class Team:
                 parts.append("Corrected (old version kept as history): " + ", ".join(f"#{o} → #{n}" for n, o in replaced.items()))
             if known:
                 parts.append("The team already knew: " + ", ".join(f"#{i}" for i in known))
-            return "; ".join(parts) or "Nothing saved (empty content).", [i for i in known if i not in new]
+            hint = session.lookalike_hint([i for i in new if i not in replaced], graph, "team_update")
+            return ("; ".join(parts) or "Nothing saved (empty content).") + hint, [i for i in known if i not in new]
 
         return self._write(change)
 

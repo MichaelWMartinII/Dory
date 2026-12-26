@@ -17,6 +17,10 @@ from recordamur.values import corrects, value_changed
     ("The latest version is v1.2.0", "The latest version is v1.3.0"),
     ("Standup is at 9:30 am", "Standup is at 10:00 am"),
     ("The lease ends in March 2027", "The lease ends in May 2027"),
+    ("staging-db runs Postgres 15 on port 5432", "staging-db runs Postgres 16 on port 5432"),
+    ("The v3 launch is on March 10", "The v3 launch is on March 24"),
+    ("The canary gets 5% of traffic", "The canary gets 10% of traffic"),
+    ("The gateway retries 3 times", "The gateway retries 5 times"),
     ("Sam uses Postgres", "Sam no longer uses Postgres"),
 ])
 def test_correction(old, new):
@@ -33,6 +37,10 @@ def test_correction(old, new):
     ("Sam has a meeting on June 3", "Sam has a meeting on June 17"),
     ("The API rate limit is 100", "The upload limit is 250"),
     ("Sam has 2 dogs", "Sam has 2 dogs"),
+    ("Backups run on db-1 at 2 am", "Backups run on db-2 at 2 am"),
+    ("The v3 launch is on March 10", "The v4 launch is on March 10"),
+    ("The v3 launch is on March 10", "The v4 launch is on March 24"),
+    ("The report runs on Monday", "The report runs on Tuesday"),
     ("Sam may visit", "Sam may march"),
 ])
 def test_not_a_correction(a, b):

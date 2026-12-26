@@ -377,7 +377,7 @@ def query(
     for node_id in list(scores):
         node = graph.get_node(node_id)
         if node is not None:
-            scores[node_id] += 0.08 * node.salience + 0.12 * _freshness(node)
+            scores[node_id] += 0.08 * node.salience + 0.04 * _freshness(node)
 
     outdated = _flag_conflicts(scores, graph)
 
@@ -748,6 +748,40 @@ def _find_duplicate(content: str, node_type: NodeType, graph: Graph, extra_ids=(
     return None, corrected
 
 
+def lookalikes(node_ids: list[str], graph: Graph) -> dict[str, str]:
+    """
+    New facts that differ from an active one mainly in a value, but were not
+    clear enough to replace it: {new id: existing id}.  "Uses port 8080" and
+    "uses port 9090" may be a change or two ports; whoever wrote it knows.
+    """
+    found: dict[str, str] = {}
+    for nid in node_ids:
+        new = graph.get_node(nid)
+        if new is None or new.type in _EPISODIC:
+            continue
+        mine, best = _terms(new.content), 0.0
+        query = _key_terms(new.content)
+        for cid in store.search_fts(" OR ".join(query.split()), graph.path, limit=10, active_only=True) if query else []:
+            old = graph.get_node(cid)
+            if old is None or cid in node_ids or old.zone != "active" or old.type != new.type:
+                continue
+            theirs = _terms(old.content)
+            if not value_changed(new.content, old.content):
+                continue
+            alike = len(mine & theirs) / max(1, len(mine | theirs))
+            if alike >= 0.6 and alike > best:
+                found[nid], best = cid, alike
+    return found
+
+
+def lookalike_hint(node_ids: list[str], graph: Graph, tool: str) -> str:
+    """What to tell the caller about them, or ''."""
+    return "".join(
+        f"\nCheck: #{old} says \"{_clip(graph.get_node(old).content, 120)}\". If #{new} replaces it, call {tool}(\"{old}\", corrected text)."
+        for new, old in lookalikes(node_ids, graph).items()
+    )
+
+
 def _reinforce(node) -> None:
     node.activation_count += 1
     node.last_activated = now_iso()
@@ -948,6 +982,13 @@ def update(node_id: str, new_content: str, graph: Graph) -> str:
     pieces = _split_facts(new_content) or [new_content.strip()]
     if len(pieces) == 1 and " ".join(pieces[0].split()) == " ".join(old.content.split()):
         return old.id
+    if len(pieces) == 1:
+        # The corrected text may already be here as a fact of its own. Then that one takes over.
+        said = " ".join(pieces[0].split()).lower()
+        for node in graph.all_nodes():
+            if node.id != old.id and node.type == old.type and " ".join(node.content.split()).lower() == said:
+                _supersede(old, node, graph)
+                return node.id
     tags = [t for t in old.tags if t != "flagged" and not t.startswith("flag_reason:")]
     new_ids = []
     for piece in pieces:

@@ -192,6 +192,10 @@ def cmd_show(args, graph: Graph) -> None:
             print(f"  [{n.type.value}] {n.content}  (salience={n.salience:.2f})")
 
 
+def _by(node) -> str:
+    return f"  ({node.metadata['by']}, {node.created_at[:10]})" if node.metadata.get("by") else ""
+
+
 def cmd_explain(args, graph: Graph) -> None:
     """
     Show the full provenance chain for a node — what it replaced, what replaced it,
@@ -227,6 +231,8 @@ def cmd_explain(args, graph: Graph) -> None:
     print(f"  activation_count: {node.activation_count}")
     print(f"  distinct_sessions:{node.distinct_sessions}")
     print(f"  created_at:       {node.created_at[:10] if node.created_at else 'unknown'}")
+    if node.metadata.get("by"):
+        print(f"  saved_by:         {', '.join([node.metadata['by'], *node.metadata.get('also', [])])}")
     if node.last_activated:
         print(f"  last_activated:   {node.last_activated[:10]}")
     if node.is_core:
@@ -263,7 +269,7 @@ def cmd_explain(args, graph: Graph) -> None:
         for e in superseded_targets:
             old = graph.get_node(e.target_id)
             if old:
-                print(f"    [{old.id}] [{old.zone}] {old.content[:100]}")
+                print(f"    [{old.id}] [{old.zone}] {old.content[:100]}{_by(old)}")
 
     # What superseded this node (incoming SUPERSEDES)
     superseded_by = [e for e in incoming if e.type == EdgeType.SUPERSEDES]
@@ -272,7 +278,7 @@ def cmd_explain(args, graph: Graph) -> None:
         for e in superseded_by:
             new = graph.get_node(e.source_id)
             if new:
-                print(f"    [{new.id}] [{new.zone}] {new.content[:100]}")
+                print(f"    [{new.id}] [{new.zone}] {new.content[:100]}{_by(new)}")
 
     # REFINES edges
     refines_out = [e for e in outgoing if e.type == EdgeType.REFINES]
@@ -539,9 +545,12 @@ def _cmd_team(args) -> None:
             print("\n".join(f"{n}, since {day}" for n, day in people.names().items()) or "Nobody yet. Add someone: recordamur team add NAME")
         elif args.team_command == "map":
             _team_map(args, db)
+        elif args.team_command in ("forget", "log") and not db.exists():
+            sys.exit(f"There is no team memory at {db}. Run this on the computer that keeps it.")
+        elif args.team_command == "log":
+            from recordamur.team import log
+            print(log(Graph(path=db), args.n, args.by))
         elif args.team_command == "forget":
-            if not db.exists():
-                sys.exit(f"There is no team memory at {db}. Run this on the computer that keeps it.")
             cmd_forget(argparse.Namespace(query=args.query, yes=args.yes, node_id=None, cascade=False, only_matching=False,
                                           json=False, no_vacuum=False, retain_query=False), Graph(path=db))
         else:
@@ -804,6 +813,9 @@ def main() -> None:
     t_rem = team.add_parser("remove", help="Stop someone's key from working. What they saved stays")
     t_rem.add_argument("name", nargs="+")
     team.add_parser("list", help="Who is on the team")
+    t_log = team.add_parser("log", help="The latest saves and corrections, and who made them")
+    t_log.add_argument("-n", type=int, default=20, help="How many (default 20)")
+    t_log.add_argument("--by", default="", help="Only this person's")
     t_forget = team.add_parser("forget", help="Erase something from the team's memory for good (a preview unless --yes)")
     t_forget.add_argument("query", nargs="+", help="Search terms. All must match")
     t_forget.add_argument("--yes", action="store_true", help="Actually erase. This cannot be undone")

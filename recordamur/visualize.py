@@ -22,7 +22,7 @@ _PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Recordamur</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<style>__FONTS__:root{color-scheme:dark}body{margin:0;background:#000}</style></head>
+<style>__FONTS__:root{color-scheme:light}body{margin:0;background:#fff}</style></head>
 <body><main id="graph"></main>
 <script>__SCRIPT__</script>
 <script>recordamurGraph(document.getElementById("graph"), __DATA__, {full: true, intro: true, questions: __QUESTIONS__})</script>
@@ -32,11 +32,8 @@ _PAGE = """<!DOCTYPE html>
 
 def _fonts() -> str:
     """The typeface, inside the page, so the map looks the same offline. Its license is in fonts/OFL.txt."""
-    folder, css = Path(__file__).parent / "fonts", ""
-    for name, style in (("stix-two-text", "normal"), ("stix-two-text-italic", "italic")):
-        data = base64.b64encode((folder / f"{name}.woff2").read_bytes()).decode()
-        css += f'@font-face{{font-family:"STIX Two Text";font-style:{style};font-weight:400 700;src:url(data:font/woff2;base64,{data})}}'
-    return css
+    data = base64.b64encode((Path(__file__).parent / "fonts" / "ibm-plex-sans.woff2").read_bytes()).decode()
+    return f'@font-face{{font-family:"IBM Plex Sans";font-weight:100 700;src:url(data:font/woff2;base64,{data})}}'
 
 
 def _json(value) -> str:

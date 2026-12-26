@@ -108,7 +108,8 @@ def memory_observe(content: str, node_type: str = "CONCEPT") -> str:
         parts.append("Corrected (old version archived): " + ", ".join(f"#{old} → #{nid}" for nid, old in replaced.items()))
     if known:
         parts.append("Already known, reinforced: " + ", ".join(f"#{i}" for i in known))
-    return "; ".join(parts) or "Nothing stored (empty content)."
+    hint = session.lookalike_hint([i for i in new if i not in replaced], graph, "memory_update")
+    return ("; ".join(parts) or "Nothing stored (empty content).") + hint
 
 
 def memory_update(id: str, content: str) -> str:

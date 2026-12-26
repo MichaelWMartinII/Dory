@@ -9,49 +9,49 @@
  */
 (() => {
 'use strict';
-const INK = '#f1f0ec', DIM = '#a9a8a3', FAINT = '#6d6c68', LINE = '#3a3a38', PEN = '#ff8a75';
-const DAY = 864e5, SERIF = '"STIX Two Text", Georgia, serif';
+const BG = '#fff', INK = '#101418', SOFT = '#2f373e', DIM = '#59626b', FAINT = '#7d868e', LINE = '#cdd3d8', MARK = '#ffd84a', PEN = '#a07800';
+const DAY = 864e5, FONT = '"IBM Plex Sans", system-ui, sans-serif';
 const KIND = { ENTITY: 'Person or thing', CONCEPT: 'Fact', EVENT: 'Event', PREFERENCE: 'Preference', BELIEF: 'Belief',
   PROCEDURE: 'How-to', SESSION: 'Conversation', SESSION_SUMMARY: 'Conversation summary', WORKING: 'Short-term note' };
 
 const CSS = `
-.cg{display:flex;flex-direction:column;color:${INK};font:18px/1.5 ${SERIF}}
+.cg{display:flex;flex-direction:column;color:${INK};font:16px/1.5 ${FONT}}
 .cg,.cg *{box-sizing:border-box;min-width:0}
 .cg button,.cg input,.cg select{font:inherit;color:inherit;background:none;border:0;border-radius:0;margin:0;padding:0}
 .cg button{cursor:pointer;min-height:44px;text-align:left}
 .cg button:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .cg :focus-visible{outline:2px solid ${INK};outline-offset:4px}
-.cg small{display:block;font-size:16px;line-height:1.4;color:${DIM}}
+.cg small{display:block;font-size:14px;line-height:1.4;color:${DIM}}
 .cg-ask{display:flex;gap:24px;align-items:end;border-bottom:1px solid ${FAINT}}
 .cg-ask label{flex:1}
-.cg-ask label span{display:block;font-size:16px;color:${DIM}}
-.cg-ask input{width:100%;height:56px;font-size:clamp(21px,2.6vw,34px)}
-.cg-ask input::placeholder{color:#8b8a85;opacity:1}
+.cg-ask label span{display:block;font-size:14px;color:${DIM}}
+.cg-ask input{width:100%;height:56px;font-size:clamp(20px,2vw,26px)}
+.cg-ask input::placeholder{color:#6b747c;opacity:1}
 .cg-ask:focus-within{border-color:${INK}}.cg-ask input:focus-visible{outline:0}
-.cg-ask button{height:56px;font-size:20px}
+.cg-ask button{height:56px;font-size:17px;font-weight:600}
 .cg-try{display:flex;flex-wrap:wrap;gap:0 30px;padding-top:8px;color:${DIM}}
 .cg-try button:hover{color:${INK}}
 .cg-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:0 40px;margin-top:20px}
 .cg-map{position:relative;height:min(660px,78vh);min-height:460px}
 .cg-map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .cg-map canvas.over{cursor:pointer}
-.cg-zoom{position:absolute;right:0;bottom:0;display:flex;gap:4px;background:#000}
+.cg-zoom{position:absolute;right:0;bottom:0;display:flex;gap:4px;background:${BG}}
 .cg-zoom button{width:44px;text-align:center;font-size:22px;color:${DIM}}.cg-zoom button:last-child{width:auto;padding-inline:8px;font-size:16px}
 .cg-side{height:min(660px,78vh);min-height:460px;overflow:auto;scrollbar-width:thin;scrollbar-color:${LINE} transparent;padding:4px}
-.cg-side h3{margin:0;font-size:25px;font-weight:400;line-height:1.25;overflow-wrap:anywhere}
+.cg-side h3{margin:0;font-size:20px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .cg-side p{margin:10px 0 0}
 .cg-side ul{list-style:none;margin:16px 0 0;padding:0}
 .cg-side li{border-top:1px solid ${LINE}}
 .cg-side li button{width:100%;padding-block:11px;line-height:1.35;overflow-wrap:anywhere}
 .cg-side li small{margin-top:3px}
-.cg-side s{color:#8b8a85;text-decoration-color:${PEN}}
-.cg-side ins{color:${PEN};font-style:italic;text-decoration:none}
+.cg-side s{color:${DIM}}
+.cg-side ins{background:${MARK};text-decoration:none;padding:1px 4px}
 .cg-side .cg-more{color:${DIM}}
 .cg-time{display:flex;align-items:center;gap:20px;border-top:1px solid ${LINE};padding-top:8px;margin-top:12px}
 .cg-time input{flex:1;height:44px;accent-color:${INK};cursor:pointer}
 .cg-time output{min-width:9.5em;text-align:right;font-variant-numeric:tabular-nums}
 .cg-time button{min-width:3.2em;color:${DIM}}
-.cg-only{display:flex;align-items:center;gap:8px;color:${DIM}}.cg-only select{height:44px;background:#000}
+.cg-only{display:flex;align-items:center;gap:8px;color:${DIM}}.cg-only select{height:44px;background:${BG}}
 .cg.full{height:100dvh;padding:14px 28px 12px}
 .cg.full .cg-body{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}.cg.full .cg-map,.cg.full .cg-side{height:auto;min-height:0}
 .cg.full .cg-map canvas{touch-action:none}
@@ -78,6 +78,9 @@ const stem = w => {
     if (/(at|bl|iz)$/.test(w)) w += 'e';
     else if (/([^aeioulsz])\1$/.test(w)) w = w.slice(0, -1);
   }
+  // "idempotency" and "idempotent" are one word to it, as long as enough is left without the ending.
+  const e = /^(.+?)(e?ment|en(?:t|ce|cy)|an(?:t|ce|cy))$/.exec(w);
+  if (e && (e[1].match(/[aeiouy]+[^aeiouy]+/g) || []).length > 1) return e[1];
   return w.replace(/([aeiouy].*)y$/, '$1i').replace(/^(.*[aeiouy].*[^aeiou])e$/, '$1');
 };
 const words = t => (t.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).map(stem);
@@ -158,7 +161,7 @@ function ask(question, nodes, isLive, now) {
     score.set(d, Math.max(score.get(d) || 0, Math.max(.3, .75 - .02 * i)));
     found.set(d, { hop: 0, via: null });
   });
-  for (const [d, v] of score) score.set(d, v + .08 * d.salience + .12 * .5 ** (Math.max(0, now - d.from) / DAY / 60));
+  for (const [d, v] of score) score.set(d, v + .08 * d.salience + .04 * .5 ** (Math.max(0, now - d.from) / DAY / 60));
   const list = [...score].sort((a, b) => b[1] - a[1]), best = list.length ? list[0][1] : 0;
   return list.filter(([, v], i) => i < 5 || v >= .3 * best).map(([node, v]) => ({ node, score: v, ...found.get(node) }));
 }
@@ -351,7 +354,7 @@ function recordamurGraph(root, data, { questions = [], full = false, intro = fal
   function wrapFix(fix, px, max) {
     const key = 'fix' + px + max + JSON.stringify(fix);
     if (wrapped.has(key)) return wrapped.get(key);
-    const font = `${px}px ${SERIF}`, pen = `italic ${px * 1.06}px ${SERIF}`, rows = [[]];
+    const font = `${px}px ${FONT}`, pen = `600 ${px}px ${FONT}`, rows = [[]];
     ctx.font = pen; const nowW = ctx.measureText(fix.now).width;
     ctx.font = font; const gap = ctx.measureText(' ').width;
     let x = 0, w = 0;
@@ -361,7 +364,7 @@ function recordamurGraph(root, data, { questions = [], full = false, intro = fal
       p.x = x; rows[rows.length - 1].push(p); w = Math.max(w, x + room); x += room + gap;
     }
     const lh = px * 1.16; let y = 0;
-    for (const r of rows) { if (r.some(p => p.fix)) y += px * .98; r.y = y + lh / 2; y += lh; }
+    for (const r of rows) { if (r.some(p => p.fix)) y += px * 1.16; r.y = y + lh / 2; y += lh; }
     const r = { rows, w, h: y, font, pen, px };
     wrapped.set(key, r); return r;
   }
@@ -430,7 +433,7 @@ function recordamurGraph(root, data, { questions = [], full = false, intro = fal
       const x = sx(d), y = sy(d); if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
       const r = size(d); ctx.globalAlpha = d.show * (.3 + .7 * d.lit) * (quiet(d) ? .45 : 1);
       ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
-      if (old(d)) { ctx.fillStyle = '#000'; ctx.fill(); ctx.strokeStyle = PEN; ctx.lineWidth = 1.4; ctx.stroke(); }
+      if (old(d)) { ctx.fillStyle = BG; ctx.fill(); ctx.strokeStyle = PEN; ctx.lineWidth = 1.4; ctx.stroke(); }
       else { ctx.fillStyle = d.kind === 'ENTITY' || d.lit > .5 && (near || asked) ? INK : DIM; ctx.fill(); }
       if (d.lit > .3) taken.push({ x: x - r - 2, y: y - r - 2, w: 2 * r + 4, h: 2 * r + 4, d });
       order.push(d);
@@ -442,7 +445,7 @@ function recordamurGraph(root, data, { questions = [], full = false, intro = fal
     ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (const d of order) {
       if (d.lit < .3 && d !== hover || (tried++ > 500)) continue;
-      const big = d.kind === 'ENTITY' || d === near, px = phone ? (big ? 17 : 15) : big ? 21 : 16, font = `${old(d) ? 'italic ' : ''}${px}px ${SERIF}`;
+      const big = d.kind === 'ENTITY' || d === near, px = phone ? (big ? 15 : 13) : big ? 17 : 14, font = `${d.kind === 'ENTITY' ? '600 ' : ''}${px}px ${FONT}`;
       const marked = d.fix && !old(d);
       // The struck-out value is already shown on the fact that replaced it.
       if (old(d) && d !== hover && d !== near && d.edges.some(e => e.replaces && e.b === d && e.a.fix && seen(e.a) && live(e.a))) continue;
@@ -454,25 +457,24 @@ function recordamurGraph(root, data, { questions = [], full = false, intro = fal
       boxes.push(fit);
       ctx.font = font; ctx.textAlign = marked ? 'left' : fit.align; ctx.globalAlpha = d.show * Math.max(d.lit, d === hover ? 1 : 0) * (quiet(d) ? .55 : 1);
       if (marked) {
-        const put = (text, x, y, color) => { ctx.strokeStyle = '#000'; ctx.lineWidth = 6; ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y); };
+        const put = (text, x, y, color) => { ctx.strokeStyle = BG; ctx.lineWidth = 6; ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y); };
         for (const row of t.rows) for (const p of row) {
           const px0 = fit.x + p.x, y0 = fit.y + row.y;
-          ctx.font = t.font; put(p.t, px0, y0, p.fix ? '#8b8a85' : big || near || asked ? INK : '#d5d3cd');
+          ctx.font = t.font; put(p.t, px0, y0, p.fix ? DIM : big || near || asked ? INK : SOFT);
           if (!p.fix) continue;
-          ctx.font = t.pen; put(d.fix.now, px0 + 1, y0 - t.px * 1.02, PEN);
-          ctx.strokeStyle = PEN; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px0 - 3, y0 + 2);
-          ctx.quadraticCurveTo(px0 + p.w * .4, y0 - 2, px0 + p.w + 3, y0 - 1); ctx.stroke();
+          ctx.font = t.pen; { const ny = y0 - t.px * 1.16; ctx.fillStyle = MARK; ctx.fillRect(px0 - 3, ny - t.px * .62, ctx.measureText(d.fix.now).width + 6, t.px * 1.2); ctx.fillStyle = INK; ctx.fillText(d.fix.now, px0, ny); }
+          ctx.strokeStyle = DIM; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(px0 - 1, y0); ctx.lineTo(px0 + p.w + 1, y0); ctx.stroke();
         }
         continue;
       }
       const tx = fit.align === 'left' ? fit.x : fit.align === 'right' ? fit.x + fit.w : fit.x + fit.w / 2;
       t.out.forEach((line, i) => {
         const ty = fit.y + (i + .5) * lh;
-        ctx.strokeStyle = '#000'; ctx.lineWidth = 6; ctx.strokeText(line, tx, ty);
-        ctx.fillStyle = old(d) ? '#8b8a85' : big || near || asked ? INK : '#d5d3cd'; ctx.fillText(line, tx, ty);
+        ctx.strokeStyle = BG; ctx.lineWidth = 6; ctx.strokeText(line, tx, ty);
+        ctx.fillStyle = old(d) ? DIM : big || near || asked ? INK : SOFT; ctx.fillText(line, tx, ty);
         if (old(d)) {
           const lw = ctx.measureText(line).width, lx = fit.align === 'left' ? tx : fit.align === 'right' ? tx - lw : tx - lw / 2;
-          ctx.strokeStyle = PEN; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(lx - 3, ty + 1); ctx.lineTo(lx + lw + 3, ty - 1); ctx.stroke();
+          ctx.strokeStyle = DIM; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(lx - 1, ty); ctx.lineTo(lx + lw + 1, ty); ctx.stroke();
         }
       });
     }

@@ -10,7 +10,11 @@ Recordamur was called Dory until version 2.0. Entries below that keep the old na
   can be turned off without touching anyone else's. Every fact carries the name
   of whoever saved or changed it, in answers and on the map. It is a separate
   file from your own memory, and it refuses to listen beyond your computer
-  without https unless you say so.
+  without https unless you say so. `recordamur team log` lists what everyone's
+  agents saved and corrected.
+- **Unclear corrections are pointed out.** When a new fact looks like an old one
+  with a different value but may not be, both are kept and the reply names the
+  old one, so the agent can settle it.
 
 ### Renamed
 - **Dory is now Recordamur**, Latin for "we remember". The package is `recordamur`, the
@@ -31,12 +35,16 @@ Recordamur was called Dory until version 2.0. Entries below that keep the old na
 ### Changed
 - **The graph view is new.** Facts are shown as sentences, you can ask it any
   question and see how each answer was reached, and a date slider shows what was
-  known on any day. A correction is written in above the value it replaced.
+  known on any day. A correction is highlighted above the value it replaced.
 - It is one file that works offline. It used to need D3 from the web, and showed
   a plain list without it. `--remote-assets`, `--archived` and `allow_remote_js`
   are accepted but no longer do anything.
 
 ### Fixed
+- More corrections are recognised: "runs Postgres 15" to "runs Postgres 16", and
+  facts whose subject has a number in it ("The v3 launch is on…").
+- A newer fact no longer outranks one that matches the question better.
+- Correcting a fact to something already stored left two copies.
 - `Memory()` ignored the database path setting and always used the default
   file, while the command line and servers used the setting.
 
