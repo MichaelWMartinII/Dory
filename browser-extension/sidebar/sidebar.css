@@ -1,6 +1,6 @@
-/* Captain Cuttle Panel */
+/* Recordamur Panel */
 
-#captaincuttle-panel {
+#recordamur-panel {
   position: fixed;
   top: 60px;
   right: -340px;
@@ -20,11 +20,11 @@
   overflow: hidden;
 }
 
-#captaincuttle-panel.captaincuttle-visible {
+#recordamur-panel.recordamur-visible {
   right: 0;
 }
 
-#captaincuttle-header {
+#recordamur-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -34,18 +34,18 @@
   flex-shrink: 0;
 }
 
-#captaincuttle-title {
+#recordamur-title {
   font-weight: 600;
   font-size: 14px;
   color: #f1f0ec;
   }
 
-#captaincuttle-header-actions {
+#recordamur-header-actions {
   display: flex;
   gap: 6px;
 }
 
-#captaincuttle-header-actions button {
+#recordamur-header-actions button {
   background: none;
   border: 1px solid #2a2a29;
   color: #f1f0ec;
@@ -61,11 +61,11 @@
   transition: background 0.15s;
 }
 
-#captaincuttle-header-actions button:hover {
+#recordamur-header-actions button:hover {
   background: #2a2a29;
 }
 
-#captaincuttle-status {
+#recordamur-status {
   padding: 5px 14px;
   font-size: 13px;
   color: #a9a8a3;
@@ -74,15 +74,15 @@
   flex-shrink: 0;
 }
 
-#captaincuttle-status.captaincuttle-status-error {
+#recordamur-status.recordamur-status-error {
   color: #ff8a75;
 }
 
-#captaincuttle-status.captaincuttle-status-ok {
+#recordamur-status.recordamur-status-ok {
   color: #d5d3cd;
 }
 
-#captaincuttle-context {
+#recordamur-context {
   flex: 1;
   overflow-y: auto;
   padding: 10px 14px;
@@ -90,7 +90,7 @@
   scrollbar-color: #2a2a29 transparent;
 }
 
-#captaincuttle-context h3 {
+#recordamur-context h3 {
   font-size: 13px;
   font-weight: 700;
   color: #f1f0ec;
@@ -99,11 +99,11 @@
   border-bottom: 1px solid #2a2a29;
 }
 
-#captaincuttle-context h3:first-child {
+#recordamur-context h3:first-child {
   margin-top: 0;
 }
 
-.captaincuttle-node {
+.recordamur-node {
   font-size: 14px;
   color: #d5d3cd;
   margin: 3px 0;
@@ -112,21 +112,21 @@
   line-height: 1.4;
 }
 
-.captaincuttle-empty {
+.recordamur-empty {
   color: #a9a8a3;
   font-style: italic;
   text-align: center;
   margin-top: 20px;
 }
 
-#captaincuttle-observe-section {
+#recordamur-observe-section {
   border-top: 1px solid #2a2a29;
   padding: 8px 10px;
   flex-shrink: 0;
   background: #000;
 }
 
-#captaincuttle-observe-input {
+#recordamur-observe-input {
   width: 100%;
   background: #000;
   border: 1px solid #6d6c68;
@@ -139,18 +139,18 @@
   font-family: inherit;
 }
 
-#captaincuttle-observe-input:focus {
+#recordamur-observe-input:focus {
   outline: none;
   border-color: #f1f0ec;
 }
 
-#captaincuttle-observe-controls {
+#recordamur-observe-controls {
   display: flex;
   gap: 6px;
   margin-top: 6px;
 }
 
-#captaincuttle-observe-type {
+#recordamur-observe-type {
   flex: 1;
   background: #000;
   border: 1px solid #6d6c68;
@@ -160,7 +160,7 @@
   padding: 3px 4px;
 }
 
-#captaincuttle-observe-btn {
+#recordamur-observe-btn {
   background: #f1f0ec;
   color: #000;
   border: none;
@@ -172,6 +172,6 @@
   transition: background 0.15s;
 }
 
-#captaincuttle-observe-btn:hover {
+#recordamur-observe-btn:hover {
   background: #fff;
 }

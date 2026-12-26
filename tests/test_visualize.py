@@ -1,4 +1,4 @@
-"""Tests for captaincuttle/visualize.py: the graph view."""
+"""Tests for recordamur/visualize.py: the graph view."""
 import json
 import re
 import shutil
@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from captaincuttle import session
-from captaincuttle.schema import EdgeType, NodeType
-from captaincuttle.visualize import graph_data, open_visualization, render_html
+from recordamur import session
+from recordamur.schema import EdgeType, NodeType
+from recordamur.visualize import graph_data, open_visualization, render_html
 
 ROOT = Path(__file__).parent.parent
-VIEW = ROOT / "captaincuttle" / "graph_view.js"
+VIEW = ROOT / "recordamur" / "graph_view.js"
 
 
 def test_page_holds_the_facts_and_links(graph):
@@ -68,7 +68,7 @@ def test_home_page_uses_the_same_view():
 def test_asking_in_the_browser_finds_what_the_program_finds(tmp_path, monkeypatch):
     """The view has its own copy of the search rules, so hold it to the real ones."""
     monkeypatch.syspath_prepend(str(ROOT / "examples"))
-    monkeypatch.setattr("captaincuttle.vector.available", lambda: False)
+    monkeypatch.setattr("recordamur.vector.available", lambda: False)
     import demo_graph
 
     graph = demo_graph.build(tmp_path / "demo.db")

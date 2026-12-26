@@ -1,4 +1,4 @@
-"""Dory is now called Captain Cuttle. This keeps `import dory` and everything under it working."""
+"""Dory is now called Recordamur. This keeps `import dory` and everything under it working."""
 
 import importlib
 import importlib.abc
@@ -6,32 +6,32 @@ import importlib.util
 import sys
 import warnings
 
-import captaincuttle
-from captaincuttle import *  # noqa: F401,F403
-from captaincuttle import Memory, __version__  # noqa: F401
+import recordamur
+from recordamur import *  # noqa: F401,F403
+from recordamur import Memory, __version__  # noqa: F401
 
 DoryMemory = Memory
 _OLD_NAMES = {
-    "captaincuttle.memory": {"DoryMemory": "Memory"},
-    "captaincuttle.adapters.langchain": {"DoryMemoryAdapter": "MemoryAdapter"},
-    "captaincuttle.adapters.langgraph": {"DoryMemoryNode": "MemoryNode"},
+    "recordamur.memory": {"DoryMemory": "Memory"},
+    "recordamur.adapters.langchain": {"DoryMemoryAdapter": "MemoryAdapter"},
+    "recordamur.adapters.langgraph": {"DoryMemoryNode": "MemoryNode"},
 }
 
 
 class _Bridge(importlib.abc.MetaPathFinder, importlib.abc.Loader):
-    """Makes `dory.x` the very same module as `captaincuttle.x`, so classes from either are equal."""
+    """Makes `dory.x` the very same module as `recordamur.x`, so classes from either are equal."""
 
     def find_spec(self, name, path=None, target=None):
         if not name.startswith("dory.") or name == "dory._commands":
             return None
         try:
-            found = importlib.util.find_spec("captaincuttle" + name[4:])
+            found = importlib.util.find_spec("recordamur" + name[4:])
         except ModuleNotFoundError:
             return None
         return found and importlib.util.spec_from_loader(name, self)
 
     def create_module(self, spec):
-        module = importlib.import_module("captaincuttle" + spec.name[4:])
+        module = importlib.import_module("recordamur" + spec.name[4:])
         spec.loader_state = module.__spec__
         for old, new in _OLD_NAMES.get(module.__name__, {}).items():
             setattr(module, old, getattr(module, new))
@@ -46,6 +46,6 @@ class _Bridge(importlib.abc.MetaPathFinder, importlib.abc.Loader):
 
 sys.meta_path.insert(0, _Bridge())
 for _name in ("session", "activation", "consolidation", "erasure"):
-    sys.modules[f"dory.{_name}"] = getattr(captaincuttle, _name)
+    sys.modules[f"dory.{_name}"] = getattr(recordamur, _name)
 
-warnings.warn("Dory is now called Captain Cuttle: use `from captaincuttle import Memory`.", DeprecationWarning, stacklevel=2)
+warnings.warn("Dory is now called Recordamur: use `from recordamur import Memory`.", DeprecationWarning, stacklevel=2)

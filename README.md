@@ -1,13 +1,13 @@
-# Captain Cuttle
+# Recordamur
 
-Persistent memory for AI agents. Graph-based retrieval, principled forgetting, and a local SQLite-backed memory graph. No server required.
+Memory for AI agents that you can correct, for one person or a whole team. Graph-based retrieval, principled forgetting, and a local SQLite-backed memory graph. No server needed for your own; [one command](#share-one-memory-with-your-team) starts one for a team. The name is Latin for "we remember".
 
 ```bash
-pip install captaincuttle
+pip install recordamur
 ```
 
 ```python
-from captaincuttle import Memory
+from recordamur import Memory
 
 mem = Memory()
 mem.observe("The API rate limit is 100 requests per minute")
@@ -22,9 +22,9 @@ print(mem.query("what is the API rate limit?"))
 
 ## Coming from Dory?
 
-Captain Cuttle was called Dory until version 2.0. The new name comes from the sailor in Dickens' *Dombey and Son*, who says: "When found, make a note of." Your memories stay in `~/.dory`, and Captain Cuttle uses them there until you start a database of its own. `DORY_*` settings still work.
+Recordamur was called Dory until version 2.0. Your memories stay in `~/.dory`, and Recordamur uses them there until you start a database of its own. `DORY_*` settings still work.
 
-`pip install -U dory-memory` installs Captain Cuttle and keeps `import dory`, the `dory` and `dory-mcp` commands and the old tool names working. To switch over, use the new names: `from captaincuttle import Memory`, `captaincuttle`, `captaincuttle-mcp`, and `memory_query` in place of `dory_query`.
+`pip install -U dory-memory` installs Recordamur and keeps `import dory`, the `dory` and `dory-mcp` commands and the old tool names working. To switch over, use the new names: `from recordamur import Memory`, `recordamur`, `recordamur-mcp`, and `memory_query` in place of `dory_query`.
 
 ---
 
@@ -34,7 +34,7 @@ Every session, your agent starts from zero. Many systems that claim to "remember
 
 The deeper problem: naive context injection makes things *worse*. Research ([Chroma, 2025](https://research.trychroma.com/context-rot)) shows all major frontier models degrade starting at 500–750 tokens of context. Dumping everything into a prompt creates noise that degrades performance on the things that actually matter.
 
-## What Captain Cuttle does
+## What Recordamur does
 
 **Four memory types**
 
@@ -47,13 +47,13 @@ The deeper problem: naive context injection makes things *worse*. Research ([Chr
 
 **Spreading activation retrieval** — relevant memories can pull in connected memories through the graph. "payments API" activates "Stripe" activates "webhook handler" activates "retry logic" because those things co-occurred.
 
-**Cacheable prefix output** — Captain Cuttle splits output into a *stable prefix* (unchanged until memory changes, enabling prompt cache hits) and a *dynamic suffix* (query-specific). This is designed to reduce prompt churn and make repeated agent calls cheaper.
+**Cacheable prefix output** — Recordamur splits output into a *stable prefix* (unchanged until memory changes, enabling prompt cache hits) and a *dynamic suffix* (query-specific). This is designed to reduce prompt churn and make repeated agent calls cheaper.
 
 **Principled forgetting** — three decay zones: active, archived, expired. Scores based on recency + frequency + relevance. Archived memories are queryable for historical context ("what was true in January?"). Decay never deletes; it only changes visibility.
 
-**Provable erasure** — `captaincuttle forget` physically removes content from nodes, edges, the search index, and the raw conversation turns it was derived from, then writes a hash-chained receipt so the deletion can be verified later without retaining what was deleted.
+**Provable erasure** — `recordamur forget` physically removes content from nodes, edges, the search index, and the raw conversation turns it was derived from, then writes a hash-chained receipt so the deletion can be verified later without retaining what was deleted.
 
-**Bi-temporal conflict resolution** — when a fact changes, the old version is archived with a `SUPERSEDES` edge and a timestamp. Full provenance for every update. A restated fact with one new number or date is recognised as a correction when it is written; a reworded one is left for `consolidate`, or for you to settle with `captaincuttle update`.
+**Bi-temporal conflict resolution** — when a fact changes, the old version is archived with a `SUPERSEDES` edge and a timestamp. Full provenance for every update. A restated fact with one new number or date is recognised as a correction when it is written; a reworded one is left for `consolidate`, or for you to settle with `recordamur update`.
 
 **Zero-server stack** — single SQLite file. FTS5 for keyword search, adjacency tables for the graph. Works offline and stays easy to inspect locally.
 
@@ -62,7 +62,7 @@ The deeper problem: naive context injection makes things *worse*. Research ([Chr
 ## Quick start
 
 ```python
-from captaincuttle import Memory
+from recordamur import Memory
 
 mem = Memory()
 
@@ -88,16 +88,16 @@ mem.visualize()
 Or from the command line:
 
 ```bash
-captaincuttle visualize          # open your memory as a map in the browser
-captaincuttle show               # print stats + core memories
-captaincuttle query "topic"      # ranked index, one line per fact with an #id (--budget, --no-ids)
-captaincuttle get <id> [<id>…]   # full text and links of those facts
-captaincuttle update <id> "corrected fact"   # replace a fact; the old one is archived as history
-captaincuttle explain <node_id>  # provenance chain: what superseded it, what it supersedes
-captaincuttle tidy [--apply]     # split long memories written before 1.3 into small facts (--undo reverses)
+recordamur visualize          # open your memory as a map in the browser
+recordamur show               # print stats + core memories
+recordamur query "topic"      # ranked index, one line per fact with an #id (--budget, --no-ids)
+recordamur get <id> [<id>…]   # full text and links of those facts
+recordamur update <id> "corrected fact"   # replace a fact; the old one is archived as history
+recordamur explain <node_id>  # provenance chain: what superseded it, what it supersedes
+recordamur tidy [--apply]     # split long memories written before 1.3 into small facts (--undo reverses)
 ```
 
-**With auto-extraction** (Captain Cuttle extracts memories from conversation turns automatically):
+**With auto-extraction** (Recordamur extracts memories from conversation turns automatically):
 
 ```python
 mem = Memory(extract_model="qwen3:8b")                  # local via Ollama (5 GB)
@@ -123,16 +123,62 @@ messages = result.as_anthropic_messages(user_query)   # Anthropic SDK w/ cache_c
 messages = result.as_openai_messages(user_query)      # OpenAI / compat
 ```
 
-### MCP server
+### Share one memory with your team
 
-`captaincuttle-mcp` is a standard MCP stdio server. It works with any MCP-compatible agent tool.
+One computer keeps the memory. Everyone else connects the AI tool they already use to it, each with their own key.
+
+On the computer that keeps it:
 
 ```bash
-pip install 'captaincuttle[mcp]'
-which captaincuttle-mcp   # note this path — you'll need it below
+pip install 'recordamur[team]'
+recordamur team add Ana --url https://memory.example.com:7342
+recordamur team serve --host 0.0.0.0 --cert cert.pem --cert-key key.pem
 ```
 
-Every tool uses `~/.captaincuttle/captaincuttle.db`, so they share one memory. To keep it somewhere else, set `CAPTAINCUTTLE_DB_PATH`, or pass `--db` to the server.
+`team add` prints Ana's key once, with the command that connects Claude Code. Only a hash of the key is kept. For Codex, set `RECORDAMUR_TEAM_KEY` and add this to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.recordamur-team]
+url = "https://memory.example.com:7342/mcp"
+bearer_token_env_var = "RECORDAMUR_TEAM_KEY"
+```
+
+For Cursor, in `~/.cursor/mcp.json`:
+
+```json
+{"mcpServers": {"recordamur-team": {
+  "url": "https://memory.example.com:7342/mcp",
+  "headers": {"Authorization": "Bearer KEY"}
+}}}
+```
+
+| Command | What it does |
+|---|---|
+| `recordamur team list` | Who has a key |
+| `recordamur team remove Ben` | Ben's key stops working at once. What Ben saved stays |
+| `recordamur team add Ana --new-key` | Replaces a lost key |
+| `recordamur team map https://memory.example.com:7342` | Opens the team's memory as a map |
+| `recordamur team forget "old vendor"` | Previews an erasure; add `--yes` to do it. Run it on the computer that keeps the memory |
+
+Good to know:
+
+- **Your own memory is separate.** The team's is in `~/.recordamur/team.db` and has its own tools: `team_query`, `team_get`, `team_observe`, `team_update` and `team_people`. Nothing is copied between the two. Your AI is told to ask before sharing something you may not want shared, but it is the one deciding, so keep an eye on what it saves.
+- **Everyone with a key can read and correct everything.** There are no private areas inside a team's memory.
+- **The name on a fact is the name of the key that saved it.** It tells you whose tool wrote it, not that they checked it.
+- **Connections beyond your own computer need https.** Without a certificate the server refuses to start, unless you pass `--plain-http` because a VPN or an https proxy already protects it.
+- **Apps that can only sign in with OAuth can't connect yet.** Any MCP client that can send an `Authorization` header can.
+- **Back up `team.db`** like anything else the team relies on.
+
+### MCP server
+
+`recordamur-mcp` is a standard MCP stdio server. It works with any MCP-compatible agent tool.
+
+```bash
+pip install 'recordamur[mcp]'
+which recordamur-mcp   # note this path — you'll need it below
+```
+
+Every tool uses `~/.recordamur/recordamur.db`, so they share one memory. To keep it somewhere else, set `RECORDAMUR_DB_PATH`, or pass `--db` to the server.
 
 Seven tools are exposed: `memory_query`, `memory_get`, `memory_observe`, `memory_update`, `memory_consolidate`, `memory_visualize`, `memory_stats`.
 
@@ -144,16 +190,16 @@ looked up a hundred times cannot outrank the correction written after it.
 
 **Claude Code** — registers globally across all projects:
 ```bash
-claude mcp add --scope user captaincuttle -- /full/path/to/captaincuttle-mcp
-claude mcp list   # should show captaincuttle ✓ Connected
+claude mcp add --scope user recordamur -- /full/path/to/recordamur-mcp
+claude mcp list   # should show recordamur ✓ Connected
 ```
 
 **Claude Desktop** — add to `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "captaincuttle": {
-      "command": "/full/path/to/captaincuttle-mcp"
+    "recordamur": {
+      "command": "/full/path/to/recordamur-mcp"
     }
   }
 }
@@ -162,16 +208,16 @@ claude mcp list   # should show captaincuttle ✓ Connected
 **Codex** — add to `~/.codex/config.yaml`:
 ```yaml
 mcpServers:
-  captaincuttle:
-    command: /full/path/to/captaincuttle-mcp
+  recordamur:
+    command: /full/path/to/recordamur-mcp
 ```
 
 **Cursor / Windsurf / Continue / any MCP client** — add to the tool's MCP server config (usually a JSON file):
 ```json
 {
   "mcpServers": {
-    "captaincuttle": {
-      "command": "/full/path/to/captaincuttle-mcp"
+    "recordamur": {
+      "command": "/full/path/to/recordamur-mcp"
     }
   }
 }
@@ -183,20 +229,20 @@ For shared memory across multiple tools in the same project, see `docs/CODEX_INT
 
 ### REST API + browser extension
 
-Run Captain Cuttle as a local HTTP server and use it from any browser-based AI chat:
+Run Recordamur as a local HTTP server and use it from any browser-based AI chat:
 
 ```bash
-pip install 'captaincuttle[serve]'
-captaincuttle serve                  # starts on http://127.0.0.1:7341
-captaincuttle serve --port 8080      # custom port
-captaincuttle --graph ~/my.db serve  # custom database
+pip install 'recordamur[serve]'
+recordamur serve                  # starts on http://127.0.0.1:7341
+recordamur serve --port 8080      # custom port
+recordamur --graph ~/my.db serve  # custom database
 ```
 
 Every endpoint except `/health` needs an access key. The first start creates one in
-`~/.captaincuttle/serve.key`, readable only by you. Set `CAPTAINCUTTLE_SERVE_KEY` to use your own instead.
+`~/.recordamur/serve.key`, readable only by you. Set `RECORDAMUR_SERVE_KEY` to use your own instead.
 
 ```bash
-curl -H "Authorization: Bearer $(cat ~/.captaincuttle/serve.key)" "http://127.0.0.1:7341/query?topic=payments"
+curl -H "Authorization: Bearer $(cat ~/.recordamur/serve.key)" "http://127.0.0.1:7341/query?topic=payments"
 ```
 
 The connection isn't encrypted, so keep the default `127.0.0.1` address unless you put HTTPS in front of it.
@@ -204,14 +250,14 @@ The connection isn't encrypted, so keep the default `127.0.0.1` address unless y
 Endpoints: `GET /health` · `GET /query?topic=...` · `GET /get?ids=...` · `POST /observe` · `POST /update` · `POST /ingest` · `GET /stats` · `GET /nodes`
 
 `POST /ingest` pulls memories out of a chat message and its reply. It sends both to Anthropic, so it needs
-`pip install 'captaincuttle[anthropic]'` and `ANTHROPIC_API_KEY`. `CAPTAINCUTTLE_MODEL` picks the model.
+`pip install 'recordamur[anthropic]'` and `ANTHROPIC_API_KEY`. `RECORDAMUR_MODEL` picks the model.
 
 **Browser extension** — persistent memory sidebar for claude.ai, chatgpt.com, gemini.google.com, and perplexity.ai:
 
-1. Start `captaincuttle serve`
-2. In Chrome: `chrome://extensions` → "Load unpacked" → select `CaptainCuttle/browser-extension/`
-3. Open the extension's options and paste in the key from `~/.captaincuttle/serve.key`
-4. Open any supported chat site — the Captain Cuttle panel slides in from the right
+1. Start `recordamur serve`
+2. In Chrome: `chrome://extensions` → "Load unpacked" → select `Recordamur/browser-extension/`
+3. Open the extension's options and paste in the key from `~/.recordamur/serve.key`
+4. Open any supported chat site — the Recordamur panel slides in from the right
 
 The panel shows memories that match the page and refreshes after each reply. `Cmd+Shift+M` toggles it, and an option stops it opening by itself.
 
@@ -222,14 +268,14 @@ Saving memories from your chats is off until you turn it on in the extension's o
 ## See your memory
 
 ```bash
-captaincuttle visualize
+recordamur visualize
 ```
 
 This opens your memory as a map in the browser. Ask it a question and watch which facts it finds and how it reached them, or drag the date back to see what it knew then. Corrections are written in above the value they replaced.
 
 **[Try it with a made-up memory →](https://michaelwmartinii.github.io/Dory/demo.html)**
 
-![The Captain Cuttle map: facts joined by lines, with old versions crossed out](https://raw.githubusercontent.com/MichaelWMartinII/Dory/main/docs/graph.png)
+![The Recordamur map: facts joined by lines, with old versions crossed out](https://raw.githubusercontent.com/MichaelWMartinII/Dory/main/docs/graph.png)
 
 The map is a single HTML file. It works offline and loads nothing from the web.
 
@@ -240,7 +286,7 @@ The map is a single HTML file. It works offline and loads nothing from the web.
 **LangChain** — drop-in `BaseMemory` replacement:
 
 ```python
-from captaincuttle.adapters.langchain import MemoryAdapter
+from recordamur.adapters.langchain import MemoryAdapter
 from langchain.chains import ConversationChain
 from langchain_anthropic import ChatAnthropic
 
@@ -255,7 +301,7 @@ chain = ConversationChain(llm=ChatAnthropic(model="claude-sonnet-4-6"), memory=m
 **LangGraph** — graph nodes with the `(state) -> state` signature:
 
 ```python
-from captaincuttle.adapters.langgraph import MemoryNode, MemoryState
+from recordamur.adapters.langgraph import MemoryNode, MemoryState
 from langgraph.graph import StateGraph, START, END
 
 mem = MemoryNode(extract_model="claude-haiku-4-5-20251001", extract_backend="anthropic")
@@ -272,7 +318,7 @@ graph = builder.compile()
 **Multi-agent** — shared memory pool with thread-safe writes and agent attribution:
 
 ```python
-from captaincuttle.adapters.multi_agent import SharedMemoryPool
+from recordamur.adapters.multi_agent import SharedMemoryPool
 
 pool = SharedMemoryPool(db_path="shared.db")
 pool.observe("User prefers dark mode", agent_id="agent-1")
@@ -295,7 +341,7 @@ stats   = await mem.aconsolidate()  # aflush() is a kept alias
 ### Export / import
 
 ```python
-from captaincuttle.export.jsonld import JSONLDExporter
+from recordamur.export.jsonld import JSONLDExporter
 
 exporter = JSONLDExporter(graph)
 exporter.export("memory.jsonld.json")
@@ -310,16 +356,16 @@ Security and hardening guidance lives in:
 - `docs/HARDENING_2026-03-29.md`
 - `docs/REPO_CLEANUP_2026-03-29.md`
 
-### What Captain Cuttle is, and is not
+### What Recordamur is, and is not
 
-Captain Cuttle is currently best suited for:
+Recordamur is currently best suited for:
 
 - local-first agent workflows
-- single-user or small-team memory graphs
+- your own memory, or one shared by a small team that trusts each other
 - tool integrations such as Claude Code, MCP clients, and Python agent stacks
 
-Captain Cuttle is not yet a hosted, managed memory platform. The current tradeoff is deliberate:
-favor a transparent local library over a multi-tenant service.
+Recordamur is not a hosted, managed memory platform: you run it. The current tradeoff is deliberate:
+favor something small you can inspect over a multi-tenant service.
 
 ---
 
@@ -368,7 +414,7 @@ Near-duplicate detection (Jaccard ≥ 0.82): merges duplicates, keeping the high
 ## Architecture
 
 ```
-captaincuttle/
+recordamur/
 ├── graph.py          ← nodes, edges, salience computation
 ├── schema.py         ← NodeType, EdgeType, zone constants
 ├── activation.py     ← spreading activation engine
@@ -377,7 +423,7 @@ captaincuttle/
 ├── memory.py         ← Memory — high-level API (sync + async)
 ├── visualize.py      ← interactive map of the memory (with graph_view.js)
 ├── mcp_server.py     ← MCP tools (memory_query, memory_observe, memory_consolidate, …)
-├── rest_server.py    ← FastAPI REST server (captaincuttle serve, localhost:7341)
+├── rest_server.py    ← FastAPI REST server (recordamur serve, localhost:7341)
 ├── values.py         ← tells a changed value from a different fact
 ├── store.py          ← SQLite backend (nodes, edges, FTS5, observations)
 │
@@ -444,7 +490,7 @@ Deletion is a separate, explicit operation: see [Erasure](#erasure) below. Decay
 
 Decay hides memory. Erasure removes it.
 
-`captaincuttle forget` is the only operation in Captain Cuttle that physically destroys data, and
+`recordamur forget` is the only operation in Recordamur that physically destroys data, and
 it covers every surface that holds it — not just the graph:
 
 | Surface | What lives there |
@@ -466,10 +512,10 @@ erase just the matching facts. Text kept in node metadata is matched and
 audited too.
 
 ```bash
-captaincuttle forget "chicago"          # preview — shows what would go, changes nothing
-captaincuttle forget "chicago" --yes    # erase permanently
-captaincuttle receipts                  # the erasure log
-captaincuttle verify-erasure            # prove it held
+recordamur forget "chicago"          # preview — shows what would go, changes nothing
+recordamur forget "chicago" --yes    # erase permanently
+recordamur receipts                  # the erasure log
+recordamur verify-erasure            # prove it held
 ```
 
 ### Why it's provable
@@ -487,7 +533,7 @@ That gives two independently checkable properties:
   absent, not merely that a delete once ran.
 
 ```python
-from captaincuttle import erasure
+from recordamur import erasure
 
 print(erasure.verify(graph.path))
 # {'chain_valid': True, 'erasure_holds': True, 'receipts': 3, ...}
@@ -517,7 +563,7 @@ print(erasure.verify(graph.path))
 
 ## Feature snapshot
 
-| Feature | Captain Cuttle |
+| Feature | Recordamur |
 |---|---|
 | Principled forgetting (decay zones) | ✓ |
 | Provable erasure (hard delete + hash-chained receipts) | ✓ |
@@ -622,7 +668,7 @@ Canonical benchmark entry points live under [`benchmarks/`](benchmarks/README.md
 Full oracle run with the checked-in harness:
 
 ```bash
-cd Captain Cuttle
+cd Recordamur
 source .env
 ./run_benchmark.sh
 ```
@@ -673,7 +719,7 @@ Benchmark caveats:
 
 ## Current priorities
 
-- **Automatic expiry** — `captaincuttle forget` erases on demand; erasing automatically after N consolidation cycles in the expired zone is not yet wired up.
+- **Automatic expiry** — `recordamur forget` erases on demand; erasing automatically after N consolidation cycles in the expired zone is not yet wired up.
 - **Privacy layer** — `privacy_level` field on Node (`default` / `private` / `sensitive`) to mark content for shorter retention. Erasure and receipts are done; classification is not.
 - **v2.0 unified retrieval** — replace heuristic routing with spreading activation → top-k → single LLM reasoning step. Required to break the ~85% benchmark ceiling.
 
@@ -694,4 +740,4 @@ Apache 2.0 — see [LICENSE](LICENSE).
 
 ---
 
-*Named after Captain Cuttle from Finding Nemo, because most agent sessions still have the memory of a goldfish.*
+*Named after Recordamur from Finding Nemo, because most agent sessions still have the memory of a goldfish.*

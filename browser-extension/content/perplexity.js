@@ -1,5 +1,5 @@
 /**
- * Captain Cuttle — perplexity.ai content script
+ * Recordamur — perplexity.ai content script
  */
 (function () {
   const INPUT_SELECTOR = "textarea[placeholder]";
@@ -20,8 +20,8 @@
       if (!turns.length) return;
       const last = turns[turns.length - 1];
       const text = last.innerText.trim();
-      if (text && lastUserTurn && text !== window.__captaincuttleLastResponse) {
-        window.__captaincuttleLastResponse = text;
+      if (text && lastUserTurn && text !== window.__recordamurLastResponse) {
+        window.__recordamurLastResponse = text;
         callback({ userTurn: lastUserTurn, assistantTurn: text });
       }
     }).observe(document.body, { childList: true, subtree: true });
@@ -34,7 +34,7 @@
     }, true);
   }
 
-  window.CaptainCuttleBase.init({
+  window.RecordamurBase.init({
     getInputText,
     onResponse: watchResponses,
     sessionId: () => SESSION_ID,

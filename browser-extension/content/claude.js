@@ -1,5 +1,5 @@
 /**
- * Captain Cuttle — claude.ai content script
+ * Recordamur — claude.ai content script
  */
 (function () {
   const INPUT_SELECTOR = 'div[contenteditable="true"][data-placeholder]';
@@ -22,8 +22,8 @@
       if (turns.length === 0) return;
       const last = turns[turns.length - 1];
       const text = last.innerText.trim();
-      if (text && lastUserTurn && text !== window.__captaincuttleLastResponse) {
-        window.__captaincuttleLastResponse = text;
+      if (text && lastUserTurn && text !== window.__recordamurLastResponse) {
+        window.__recordamurLastResponse = text;
         callback({ userTurn: lastUserTurn, assistantTurn: text });
       }
     });
@@ -38,7 +38,7 @@
     }, true);
   }
 
-  window.CaptainCuttleBase.init({
+  window.RecordamurBase.init({
     getInputText,
     onResponse: watchResponses,
     sessionId: () => `claude-${location.pathname.split("/").filter(Boolean).pop() || "new"}`,

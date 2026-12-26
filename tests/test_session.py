@@ -1,7 +1,7 @@
 """Tests for session.py — high-level session API."""
 import pytest
-from captaincuttle import session, store
-from captaincuttle.schema import NodeType, EdgeType
+from recordamur import session, store
+from recordamur.schema import NodeType, EdgeType
 
 
 def test_observe_adds_node(graph):
@@ -32,7 +32,7 @@ def test_link_creates_edge(graph):
 
 
 def test_write_turn_logs_to_observations(db_path):
-    from captaincuttle.graph import Graph
+    from recordamur.graph import Graph
     g = Graph(path=db_path)
     obs_id = session.write_turn("hello world", g, role="user", session_id="s1")
 

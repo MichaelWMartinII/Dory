@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run LongMemEval benchmark against Captain Cuttle.
+# Run LongMemEval benchmark against Recordamur.
 #
 # Usage:
 #   ./run_benchmark.sh                                       # full 500q, Haiku

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Captain Cuttle</title>
-<meta name="description" content="Memory for AI that you can correct. Tell it something once, fix it when it changes, and erase what you don't want kept.">
+<html lang="en"><head><meta charset="utf-8"><title>Recordamur</title>
+<meta name="description" content="One memory for your team's AI, or just for yours. Tell it something once, fix it when it changes, and erase what you don't want kept.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='3' stroke-linecap='round'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='13' stroke='%23f1f0ec'/%3E%3Cpath d='M8.5 14C9 21 14 21 16 15C18 21 23 21 23.5 14' stroke='%23ff8a75'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23f1f0ec' stroke-width='2.4'%3E%3Crect width='32' height='32' fill='%23000' stroke='none'/%3E%3Cpath d='M16 8.7A9.2 9.2 0 0 1 16 23.3A9.2 9.2 0 0 1 16 8.7Z' fill='%23ff8a75' stroke='none'/%3E%3Ccircle cx='10.4' cy='16' r='9.2'/%3E%3Ccircle cx='21.6' cy='16' r='9.2'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:"STIX Two Text";font-weight:400 700;font-display:swap;src:url(fonts/stix-two-text.woff2)}
 @font-face{font-family:"STIX Two Text";font-style:italic;font-weight:400 700;font-display:swap;src:url(fonts/stix-two-text-italic.woff2)}
@@ -90,13 +90,13 @@ footer .in>:first-child{margin-right:auto}footer a{min-height:44px;display:flex;
 @media(max-width:480px){nav a.wide{display:none}nav{gap:4px 16px;font-size:18px}nav .name{gap:9px;font-size:21px;white-space:nowrap}nav svg{flex:none;width:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<header class="in"><nav><a class="name" href="#top"><svg viewBox="0 0 32 26" fill="none" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="13" r="11.5" stroke="#f1f0ec"/><path d="M9.5 11.5C10 17.5 14 17.5 16 12.5C18 17.5 22 17.5 22.5 11.5" stroke="#ff8a75"/></svg>Captain Cuttle</a><a class="wide" href="#graph">Try it</a><a href="#install">Install</a><a href="https://github.com/MichaelWMartinII/Dory">GitHub</a></nav></header>
+<header class="in"><nav><a class="name" href="#top"><svg viewBox="0 0 32 26" fill="none" stroke="#f1f0ec" stroke-width="1.7" aria-hidden="true"><path d="M16 5.6A9.2 9.2 0 0 1 16 20.4A9.2 9.2 0 0 1 16 5.6Z" fill="#ff8a75" stroke="none"/><circle cx="10.5" cy="13" r="9.2"/><circle cx="21.5" cy="13" r="9.2"/></svg>Recordamur</a><a class="wide" href="#graph">Try it</a><a class="wide" href="#team">For teams</a><a href="#install">Install</a><a href="https://github.com/MichaelWMartinII/Dory">GitHub</a></nav></header>
 <main id="top">
 <div class="in show">
 <div class="tell">
-<h1>Memory for AI that you can correct.</h1>
+<h1>One memory for your team’s AI. Fix it once, for everyone.</h1>
 <div class="steps" id="steps" role="group" aria-label="See what it does"><button aria-pressed="true">Tell it</button><button aria-pressed="false">Correct it</button><button aria-pressed="false">Ask it</button><button aria-pressed="false">Erase it</button></div>
-<div class="talk" id="talk" aria-live="polite"><p><small>You</small>The launch is on June 12. Ana is running it, and she prefers email to calls.</p><p><small>What happens</small>Each fact is saved, and related facts are joined up.</p></div>
+<div class="talk" id="talk" aria-live="polite"><p><small>Ana</small>The launch is on June 12. I’m running it, and I’d rather get email than calls.</p><p><small>What happens</small>Each fact is saved, and related facts are joined up.</p></div>
 <button class="play" id="play">Pause</button>
 </div>
 <div class="stage" id="stage" data-step="1" aria-hidden="true">
@@ -109,32 +109,35 @@ footer .in>:first-child{margin-right:auto}footer a{min-height:44px;display:flex;
 </div>
 </div>
 <section class="graph" id="graph"><div class="in"><div class="top"><h2>Ask one thing. It follows the links to the rest.</h2>
-<p>This is six months of a made-up memory: a job, a family, some tomatoes. Ask where Dad could go hiking, and it finds a trail that never mentions Dad or hiking. Drag the date back to see what it knew then.</p></div>
+<p>This is six months of a made-up team’s memory. Ask where beginners should start, and it finds a trail that never mentions beginners. Every fact says who saved it. Drag the date back to see what the team knew then.</p></div>
 <div id="map"><noscript>The map needs JavaScript.</noscript></div></div></section>
+<section id="team"><div class="in"><div class="top"><h2>Share one with the people you work with.</h2><p>One computer keeps the team’s memory. Everyone connects the AI tool they already use. When a fact changes, one person fixes it, and everybody’s AI has it right from then on.</p></div><dl class="also">
+<div><dt>Each fact has a name on it.</dt><dd>You can see who saved it, who changed it, and what it said before.</dd></div>
+<div><dt>Everyone gets their own key.</dt><dd>When someone leaves, turn off theirs. Nobody else has to do anything.</dd></div>
+<div><dt>Your own memory stays yours.</dt><dd>The team’s is a separate file. A fact goes there only when it’s saved for the team.</dd></div>
+<div><dt>You decide where it lives.</dt><dd>It runs on a computer you choose. There’s no service of ours in the middle.</dd></div>
+</dl></div></section>
 <section><div class="in"><h2>It looks after itself, too.</h2><dl class="also">
 <div><dt>It keeps answers short.</dt><dd>Your AI gets the few facts that matter, best first, instead of a pile of old notes.</dd></div>
-<div><dt>All your tools share it.</dt><dd>Claude Code, Codex and Cursor can all use the same memory. A browser extension shows it beside Claude, ChatGPT, Gemini and Perplexity.</dd></div>
+<div><dt>It works for just you, too.</dt><dd>Claude Code, Codex and Cursor on your computer can all use one memory. A browser extension shows it beside Claude, ChatGPT, Gemini and Perplexity.</dd></div>
 <div><dt>Old facts go quiet.</dt><dd>Ones that haven’t come up in a long while can drop out of answers. They’re kept, not deleted, and you can still see them on the map.</dd></div>
 <div><dt>It can pick up facts by itself.</dt><dd>Turn it on, and a model of your choice pulls facts out of your conversations. That model can run on your own computer.</dd></div>
 <div><dt>It remembers how, as well as what.</dt><dd>People, events, preferences, opinions and step-by-step instructions each have their own kind.</dd></div>
-<div><dt>You can see all of it.</dt><dd>One command opens your own memory in the map above. It works offline, and nothing is sent anywhere.</dd></div>
+<div><dt>You can see all of it.</dt><dd>One command opens your own memory, or the team’s, in the map above. The map loads nothing from the web.</dd></div>
 </dl></div></section>
-<section><div class="in top"><h2>“When found, make a note of.”</h2><div class="why"><p>That’s the motto of Captain Cuttle, the old sailor in Dickens’ <i>Dombey and Son</i>, who writes everything down.</p>
-<p>Cuttlefish suit the job too. They <a href="https://www.cam.ac.uk/research/news/ageing-cuttlefish-can-remember-the-details-of-last-weeks-dinner">remember what they ate, where and when</a>, even in old age. And they bring their own ink.</p>
-<p>This used to be called Dory, after a fish that forgets.</p></div></div></section>
-<section><div class="in"><h2>You might only need a notes file.</h2><div class="pick"><div><h3>Stay with notes if</h3><ul><li>You have a few hundred facts or fewer</li><li>You like tidying them by hand</li><li>Your AI usually opens the right file</li></ul></div><div><h3>Use Captain Cuttle if</h3><ul><li>Facts change, and old versions keep coming back</li><li>Several AI tools should share one memory</li><li>You want to erase something and check that it’s gone</li></ul></div></div></div></section>
-<section class="morning" id="install"><div class="in"><h2>Add it to the AI tools you already use.</h2><p>Your memories stay in one file on your computer. There’s no account to make, and it’s free.</p><div class="tabs" id="tabs" role="group" aria-label="Choose your tool"></div><div class="cmd"><pre id="code"></pre><button id="copy">Copy</button></div></div></section>
+<section><div class="in"><h2>You might only need a notes file.</h2><div class="pick"><div><h3>Stay with notes if</h3><ul><li>You have a few hundred facts or fewer</li><li>You like tidying them by hand</li><li>Your AI usually opens the right file</li></ul></div><div><h3>Use Recordamur if</h3><ul><li>Facts change, and old versions keep coming back</li><li>Several people or AI tools should share one memory</li><li>You want to erase something and check that it’s gone</li></ul></div></div></div></section>
+<section class="morning" id="install"><div class="in"><h2>Add it to the AI tools you already use.</h2><p>Your memories stay in one file on your computer, and the team’s in one file on a computer you choose. There’s no account to make, and it’s free.</p><div class="tabs" id="tabs" role="group" aria-label="Choose your tool"></div><div class="cmd"><pre id="code"></pre><button id="copy">Copy</button></div></div></section>
 </main>
 <footer><div class="in"><span>Open source, Apache 2.0. Formerly Dory.</span><a href="https://github.com/MichaelWMartinII/Dory#readme">Full guide</a><a href="https://michaelwmartinjr.com/">Made by Michael Martin</a></div></footer>
 <script src="graph-view.js"></script><script src="demo-data.js"></script>
 <script>{
-cuttleGraph(document.getElementById('map'),DEMO,{questions:DEMO_QUESTIONS,intro:true});
+recordamurGraph(document.getElementById('map'),DEMO,{questions:DEMO_QUESTIONS,intro:true});
 const $=i=>document.getElementById(i),stage=$('stage'),steps=[...$('steps').children],play=$('play');
 const say=[
-[['You','The launch is on June 12. Ana is running it, and she prefers email to calls.'],['What happens','Each fact is saved, and related facts are joined up.']],
-[['You','The launch moved to June 26.'],['What happens','The new date takes over. The old one is kept as history, marked as replaced.']],
-[['You, weeks later','Who do I ask about the launch?'],['Your AI','Ana. She prefers email. It’s on June 26 now.']],
-[['You run','captaincuttle forget "prefers email"'],['What happens','It shows you what will go. Once you confirm, the fact is erased, and you can check that it’s gone.']]];
+[['Ana','The launch is on June 12. I’m running it, and I’d rather get email than calls.'],['What happens','Each fact is saved, and related facts are joined up.']],
+[['Ben','The launch moved to June 26.'],['What happens','The new date takes over for the whole team. The old one is kept as history, with both names.']],
+[['Priya, weeks later','Who do I ask about the launch?'],['Priya’s AI','Ana, by email. It’s on June 26 now. Ben changed it from June 12.']],
+[['You run','recordamur team forget "prefers email"'],['What happens','It shows you what will go. Once you confirm, the fact is erased, and you can check that it’s gone.']]];
 let at=0,timer,going=false;
 const box=e=>{const a=e.getBoundingClientRect(),b=stage.getBoundingClientRect();return{l:a.left-b.left,r:a.right-b.left,t:a.top-b.top,b:a.bottom-b.top,w:a.width}};
 const draw=()=>{const q=s=>box(stage.querySelector(s)),run=q('.run'),big=q('.big'),mail=q('.mail');
@@ -153,7 +156,7 @@ new ResizeObserver(draw).observe(stage);document.fonts.ready.then(draw);
 if(matchMedia('(prefers-reduced-motion:reduce)').matches)stop();else{enter();start()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&going)stop()});
 
-const T={'Claude Code':"pip install 'captaincuttle[mcp]'\nclaude mcp add --scope user captaincuttle -- \"$(which captaincuttle-mcp)\"",'Cursor or Claude Desktop':'{\n  "mcpServers": {\n    "captaincuttle": { "command": "/full/path/to/captaincuttle-mcp" }\n  }\n}','Python':'from captaincuttle import Memory\n\nmem = Memory()\nmem.observe("The launch is on June 12")\nprint(mem.query("launch"))'};
+const T={'Claude Code':"pip install 'recordamur[mcp]'\nclaude mcp add --scope user recordamur -- \"$(which recordamur-mcp)\"",'With a team':"# on the computer that keeps it\npip install 'recordamur[team]'\nrecordamur team add Ana      # prints Ana's key and setup command\nrecordamur team serve        # the guide covers https",'Cursor or Claude Desktop':'{\n  "mcpServers": {\n    "recordamur": { "command": "/full/path/to/recordamur-mcp" }\n  }\n}','Python':'from recordamur import Memory\n\nmem = Memory()\nmem.observe("The launch is on June 12")\nprint(mem.query("launch"))'};
 const tab=k=>{$('code').textContent=T[k];[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===k))};
 Object.keys(T).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>tab(k);$('tabs').append(b)});tab('Claude Code');
 $('copy').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText($('code').textContent);b.textContent='Copied'}catch{b.textContent='Select to copy'}setTimeout(()=>b.textContent='Copy',1600)};

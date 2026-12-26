@@ -11,9 +11,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from captaincuttle import consolidation, erasure, session, store
-from captaincuttle.graph import Graph
-from captaincuttle.schema import EdgeType, NodeType, ZONE_ARCHIVED
+from recordamur import consolidation, erasure, session, store
+from recordamur.graph import Graph
+from recordamur.schema import EdgeType, NodeType, ZONE_ARCHIVED
 
 
 def _ago(days: float) -> str:
@@ -307,7 +307,7 @@ def test_tidy_keeps_no_hidden_copy(graph):
 def test_observer_dedup_keeps_provenance(graph):
     """observe_many's dedup handed an existing node back to the Observer, which
     then overwrote its source_obs_ids as if it were new."""
-    from captaincuttle.pipeline.observer import Observer
+    from recordamur.pipeline.observer import Observer
 
     obs = Observer(graph=graph, session_id="s1")
     obs._write({"nodes": [{"type": "CONCEPT", "content": "Rent is $1,875 paid by check", "confidence": 0.97}]},
@@ -428,9 +428,9 @@ def test_decayer_never_restores_a_superseded_fact(graph):
 
 def test_short_match_is_not_reported_as_a_miss(tmp_path):
     from pathlib import Path
-    from captaincuttle.graph import Graph
-    from captaincuttle import session
-    from captaincuttle.schema import NodeType
+    from recordamur.graph import Graph
+    from recordamur import session
+    from recordamur.schema import NodeType
     g = Graph(path=Path(tmp_path) / "m.db")
     session.observe("Biscuit is the dog", NodeType.ENTITY, g)
     g.save()

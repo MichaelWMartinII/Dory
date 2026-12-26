@@ -1,22 +1,29 @@
 # Changelog
 
-Captain Cuttle was called Dory until version 2.0. Entries below that keep the old name.
+Recordamur was called Dory until version 2.0. Entries below that keep the old name.
 
 ## [2.0.0] — 2026-12-26
 
+### Added
+- **A memory your team can share.** `recordamur team serve` runs one memory that
+  everyone's AI tools connect to over HTTP. Each person has their own key, which
+  can be turned off without touching anyone else's. Every fact carries the name
+  of whoever saved or changed it, in answers and on the map. It is a separate
+  file from your own memory, and it refuses to listen beyond your computer
+  without https unless you say so.
+
 ### Renamed
-- **Dory is now Captain Cuttle.** He is the old sailor in Dickens'
-  *Dombey and Son* whose motto is "When found, make a note of." The package is `captaincuttle`, the
-  main class is `Memory`, and the commands are `captaincuttle` and `captaincuttle-mcp`.
+- **Dory is now Recordamur**, Latin for "we remember". The package is `recordamur`, the
+  main class is `Memory`, and the commands are `recordamur` and `recordamur-mcp`.
 - The MCP tools are named `memory_query`, `memory_get` and so on.
 - `MemoryAdapter` and `MemoryNode` replace `DoryMemoryAdapter` and
   `DoryMemoryNode`. Their `.dory` property is now `.memory`.
-- JSON-LD exports use a `captaincuttle:` prefix. Older exports still import.
+- JSON-LD exports use a `recordamur:` prefix. Older exports still import.
 
 ### Upgrading from Dory
 - Memories in `~/.dory` are used where they are. Nothing is moved or copied.
-- `DORY_*` settings still work. A `CAPTAINCUTTLE_*` setting wins if both are set.
-- `dory-memory` 2.0 installs Captain Cuttle and keeps the old import, commands and
+- `DORY_*` settings still work. A `RECORDAMUR_*` setting wins if both are set.
+- `dory-memory` 2.0 installs Recordamur and keeps the old import, commands and
   MCP tool names working.
 - The browser extension's panel shortcut has a new name inside the browser, so
   set it again if you had changed it.

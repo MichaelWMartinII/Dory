@@ -1,12 +1,12 @@
-# Using Captain Cuttle with Codex and other agent tools
+# Using Recordamur with Codex and other agent tools
 
-`captaincuttle-mcp` is a standard MCP stdio server. Any tool that supports MCP can use it — Codex, Claude Code, Cursor, Windsurf, Continue, and others all share the same integration path.
+`recordamur-mcp` is a standard MCP stdio server. Any tool that supports MCP can use it — Codex, Claude Code, Cursor, Windsurf, Continue, and others all share the same integration path.
 
 ## Install
 
 ```bash
-pip install 'captaincuttle[mcp]'
-which captaincuttle-mcp   # note the full path — you'll need it in config
+pip install 'recordamur[mcp]'
+which recordamur-mcp   # note the full path — you'll need it in config
 ```
 
 ## Shared database
@@ -14,10 +14,10 @@ which captaincuttle-mcp   # note the full path — you'll need it in config
 Point every tool at the same database file so they share one memory graph:
 
 ```bash
-export CAPTAINCUTTLE_DB_PATH="$HOME/.captaincuttle/captaincuttle.db"
+export RECORDAMUR_DB_PATH="$HOME/.recordamur/recordamur.db"
 ```
 
-Or pass `--db ~/.captaincuttle/captaincuttle.db` in each tool's MCP server args. The default is `~/.captaincuttle/captaincuttle.db` if neither is set.
+Or pass `--db ~/.recordamur/recordamur.db` in each tool's MCP server args. The default is `~/.recordamur/recordamur.db` if neither is set.
 
 ## Codex
 
@@ -25,15 +25,15 @@ Add to `~/.codex/config.yaml`:
 
 ```yaml
 mcpServers:
-  captaincuttle:
-    command: /full/path/to/captaincuttle-mcp
+  recordamur:
+    command: /full/path/to/recordamur-mcp
 ```
 
 ## Claude Code
 
 ```bash
-claude mcp add --scope user captaincuttle -- /full/path/to/captaincuttle-mcp
-claude mcp list   # should show captaincuttle ✓ Connected
+claude mcp add --scope user recordamur -- /full/path/to/recordamur-mcp
+claude mcp list   # should show recordamur ✓ Connected
 ```
 
 ## Claude Desktop
@@ -43,8 +43,8 @@ Add to `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "captaincuttle": {
-      "command": "/full/path/to/captaincuttle-mcp"
+    "recordamur": {
+      "command": "/full/path/to/recordamur-mcp"
     }
   }
 }
@@ -57,8 +57,8 @@ Add to the tool's MCP server config (usually a JSON file):
 ```json
 {
   "mcpServers": {
-    "captaincuttle": {
-      "command": "/full/path/to/captaincuttle-mcp"
+    "recordamur": {
+      "command": "/full/path/to/recordamur-mcp"
     }
   }
 }

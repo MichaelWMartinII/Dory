@@ -5,23 +5,23 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dory-memory"
 version = "2.0.0"
-description = "Dory is now called Captain Cuttle. This package installs it and keeps the old names working."
+description = "Dory is now called Recordamur. This package installs it and keeps the old names working."
 readme = "README.md"
 license = "Apache-2.0"
 authors = [{ name = "Michael Martin" }]
 requires-python = ">=3.11"
-dependencies = ["captaincuttle>=2.0,<3"]
+dependencies = ["recordamur>=2.0,<3"]
 
 [project.optional-dependencies]
-ollama = ["captaincuttle[ollama]"]
-vector = ["captaincuttle[vector]"]
-anthropic = ["captaincuttle[anthropic]"]
-openai = ["captaincuttle[openai]"]
-mcp = ["captaincuttle[mcp]"]
-serve = ["captaincuttle[serve]"]
-langchain = ["captaincuttle[langchain]"]
-langgraph = ["captaincuttle[langgraph]"]
-full = ["captaincuttle[full]"]
+ollama = ["recordamur[ollama]"]
+vector = ["recordamur[vector]"]
+anthropic = ["recordamur[anthropic]"]
+openai = ["recordamur[openai]"]
+mcp = ["recordamur[mcp]"]
+serve = ["recordamur[serve]"]
+langchain = ["recordamur[langchain]"]
+langgraph = ["recordamur[langgraph]"]
+full = ["recordamur[full]"]
 
 [project.scripts]
 dory = "dory._commands:cli"

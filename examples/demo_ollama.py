@@ -1,15 +1,15 @@
 """
-demo_ollama.py — Captain Cuttle two-session memory demo using Ollama (fully local, no API key)
+demo_ollama.py — Recordamur two-session memory demo using Ollama (fully local, no API key)
 
-Jolene talks to an AI in Session 1. Captain Cuttle extracts memories.
-Session 2 starts fresh — only Captain Cuttle remembers. The model answers questions
+Jolene talks to an AI in Session 1. Recordamur extracts memories.
+Session 2 starts fresh — only Recordamur remembers. The model answers questions
 it has no direct access to using only retrieved memory context.
 
 Prerequisites:
     1. Install Ollama:      https://ollama.com
     2. Pull a model:        ollama pull qwen3:14b
     3. Start Ollama:        ollama serve
-    4. Install deps:        pip install "captaincuttle[ollama]"
+    4. Install deps:        pip install "recordamur[ollama]"
 
 Usage:
     python examples/demo_ollama.py
@@ -30,7 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from captaincuttle import Memory
+from recordamur import Memory
 
 OLLAMA_BASE = "http://127.0.0.1:11434"
 DB_PATH = Path(__file__).parent.parent / "demo_ollama.db"
@@ -177,10 +177,10 @@ SYSTEM_S2 = (
 def session_1(model: str) -> Memory:
     print()
     _hr("═", color=CYAN)
-    print(f"  {CYAN}{BOLD}CAPTAINCUTTLE + OLLAMA DEMO  ·  Session 1 of 2{RESET}")
+    print(f"  {CYAN}{BOLD}RECORDAMUR + OLLAMA DEMO  ·  Session 1 of 2{RESET}")
     print(f"  Model:  {model}")
     print(f"  Server: {OLLAMA_BASE}")
-    print(f"  Jolene talks. Captain Cuttle extracts memories.")
+    print(f"  Jolene talks. Recordamur extracts memories.")
     _hr("═", color=CYAN)
     print()
 
@@ -232,8 +232,8 @@ def session_1(model: str) -> Memory:
 def session_2(mem: Memory, model: str) -> None:
     print()
     _hr("═", color=CYAN)
-    print(f"  {CYAN}{BOLD}CAPTAINCUTTLE + OLLAMA DEMO  ·  Session 2 of 2{RESET}")
-    print(f"  Fresh context. No conversation history. Only Captain Cuttle knows.")
+    print(f"  {CYAN}{BOLD}RECORDAMUR + OLLAMA DEMO  ·  Session 2 of 2{RESET}")
+    print(f"  Fresh context. No conversation history. Only Recordamur knows.")
     _hr("═", color=CYAN)
     print()
 
@@ -244,7 +244,7 @@ def session_2(mem: Memory, model: str) -> None:
         context = mem.query(question)
 
         _hr("·", 68, DIM)
-        print(f"  {DIM}Captain Cuttle retrieved:{RESET}")
+        print(f"  {DIM}Recordamur retrieved:{RESET}")
         for ln in context.splitlines()[:10]:
             print(f"  {DIM}{ln}{RESET}")
         _hr("·", 68, DIM)
@@ -271,7 +271,7 @@ def session_2(mem: Memory, model: str) -> None:
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Captain Cuttle two-session memory demo using Ollama")
+    parser = argparse.ArgumentParser(description="Recordamur two-session memory demo using Ollama")
     parser.add_argument("--model", default=None, help="Ollama model name (auto-detected if omitted)")
     args = parser.parse_args()
 

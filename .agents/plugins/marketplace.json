@@ -1,14 +1,14 @@
 {
-  "name": "captaincuttle-local",
+  "name": "recordamur-local",
   "interface": {
-    "displayName": "Captain Cuttle Local Plugins"
+    "displayName": "Recordamur Local Plugins"
   },
   "plugins": [
     {
-      "name": "captaincuttle",
+      "name": "recordamur",
       "source": {
         "source": "local",
-        "path": "./plugins/captaincuttle"
+        "path": "./plugins/recordamur"
       },
       "policy": {
         "installation": "AVAILABLE",

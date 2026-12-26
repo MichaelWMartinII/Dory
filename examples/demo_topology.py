@@ -2,7 +2,7 @@
 demo_topology.py — Graph Topology Proof
 
 Six queries that only a knowledge graph can answer correctly.
-Flat vector search returns documents; Captain Cuttle traverses typed relationships.
+Flat vector search returns documents; Recordamur traverses typed relationships.
 
 Usage:
     python examples/demo_topology.py
@@ -18,8 +18,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from captaincuttle.graph import Graph
-from captaincuttle.schema import EdgeType, NodeType, ZONE_ACTIVE, ZONE_ARCHIVED, now_iso
+from recordamur.graph import Graph
+from recordamur.schema import EdgeType, NodeType, ZONE_ACTIVE, ZONE_ARCHIVED, now_iso
 
 # ── Build demo graph ──────────────────────────────────────────────────────────
 
@@ -32,7 +32,7 @@ g = Graph(Path(tmp))
 user       = g.add_node(NodeType.ENTITY, "Michael — solo developer, Murfreesboro TN", tags=["user"])
 allergyapp = g.add_node(NodeType.ENTITY, "AllergyFind — B2B allergen platform for restaurants", tags=["project"])
 agent_proj = g.add_node(NodeType.ENTITY, "Agent — local AI companion 'Elwin Ransom'", tags=["project"])
-captaincuttle_proj  = g.add_node(NodeType.ENTITY, "Captain Cuttle — agent memory library (this project)", tags=["project"])
+recordamur_proj  = g.add_node(NodeType.ENTITY, "Recordamur — agent memory library (this project)", tags=["project"])
 giovanni   = g.add_node(NodeType.ENTITY, "Unnamed restaurant client — live production customer", tags=["customer"])
 qwen       = g.add_node(NodeType.ENTITY, "Qwen3-14B-Q4_K_M — primary local model", tags=["tool"])
 fastapi    = g.add_node(NodeType.ENTITY, "FastAPI — web framework", tags=["tool"])
@@ -60,7 +60,7 @@ debug_proc  = g.add_node(NodeType.PROCEDURE,
 
 # Events
 ev1 = g.add_node(NodeType.EVENT, "[2026-03-01] Switched inference backend from llama.cpp to MLX — 25% faster on M-series", tags=["decision"])
-ev2 = g.add_node(NodeType.EVENT, "[2026-03-10] Shipped Captain Cuttle v0.1 to PyPI — initial release", tags=["milestone"])
+ev2 = g.add_node(NodeType.EVENT, "[2026-03-10] Shipped Recordamur v0.1 to PyPI — initial release", tags=["milestone"])
 ev3 = g.add_node(NodeType.EVENT, "[2026-03-17] LongMemEval baseline — v0.1 Sonnet 66.8%, temporal-reasoning only 46.6%", tags=["benchmark"])
 ev4 = g.add_node(NodeType.EVENT, "[2026-03-19] Episodic layer shipped — SESSION_SUMMARY nodes, retrieval fusion, ablation +20pp", tags=["milestone"])
 ev5 = g.add_node(NodeType.EVENT, "[2026-03-20] v0.3 full run — 79.8% Sonnet (+13pp). Beats Mem0 and Zep. Tagged v0.3.0.", tags=["milestone", "benchmark"])
@@ -76,7 +76,7 @@ pr_old.superseded_at = "2026-03-01T00:00:00+00:00"
 pr2 = g.add_node(NodeType.PREFERENCE, "Prefers MLX over llama.cpp on Apple Silicon (20-30% faster)", tags=["tooling", "inference"])
 pr3 = g.add_node(NodeType.PREFERENCE, "Prefers local-first — no data leaves device unless necessary", tags=["philosophy"])
 pr4 = g.add_node(NodeType.PREFERENCE, "Prefers Apache 2.0 license for all models and libraries", tags=["license"])
-pr5 = g.add_node(NodeType.PREFERENCE, "Prefers minimal dependencies — Captain Cuttle core has zero required deps", tags=["engineering"])
+pr5 = g.add_node(NodeType.PREFERENCE, "Prefers minimal dependencies — Recordamur core has zero required deps", tags=["engineering"])
 
 # Beliefs
 bl1 = g.add_node(NodeType.BELIEF, "Graph memory beats flat vector search on multi-hop retrieval", tags=["technical"])
@@ -120,13 +120,13 @@ ss3.metadata["salient_counts"] = {"benchmark_questions": 500, "categories_improv
 
 # Salience
 for node, count in [
-    (user, 22), (captaincuttle_proj, 20), (allergyapp, 16), (local_first, 14),
+    (user, 22), (recordamur_proj, 20), (allergyapp, 16), (local_first, 14),
     (mem_graph, 15), (episodic, 14), (ev5, 12), (benchmarks, 13),
     (ss3, 11), (bl2, 9), (pr3, 10), (mlx, 8),
 ]:
     node.activation_count = count
 
-for node in [user, captaincuttle_proj, allergyapp, local_first, mem_graph, episodic, ev5, ss3]:
+for node in [user, recordamur_proj, allergyapp, local_first, mem_graph, episodic, ev5, ss3]:
     node.is_core = True
 
 g._recompute_salience()
@@ -134,7 +134,7 @@ g._recompute_salience()
 # Edges
 g.add_edge(user.id, allergyapp.id,   EdgeType.WORKS_ON,  weight=0.9)
 g.add_edge(user.id, agent_proj.id,   EdgeType.WORKS_ON,  weight=0.8)
-g.add_edge(user.id, captaincuttle_proj.id,    EdgeType.WORKS_ON,  weight=0.95)
+g.add_edge(user.id, recordamur_proj.id,    EdgeType.WORKS_ON,  weight=0.95)
 g.add_edge(user.id, pr2.id,          EdgeType.PREFERS,   weight=0.9)
 g.add_edge(user.id, pr3.id,          EdgeType.PREFERS,   weight=0.95)
 g.add_edge(user.id, pr4.id,          EdgeType.PREFERS,   weight=0.85)
@@ -151,17 +151,17 @@ g.add_edge(allergyapp.id, deploy_proc.id, EdgeType.USES, weight=0.7)
 g.add_edge(agent_proj.id, qwen.id,        EdgeType.USES, weight=0.9)
 g.add_edge(agent_proj.id, mlx.id,         EdgeType.USES, weight=0.85)
 g.add_edge(agent_proj.id, debug_proc.id,  EdgeType.USES, weight=0.7)
-g.add_edge(captaincuttle_proj.id,  mem_graph.id,   EdgeType.USES,          weight=0.95)
-g.add_edge(captaincuttle_proj.id,  episodic.id,    EdgeType.USES,          weight=0.9)
-g.add_edge(captaincuttle_proj.id,  decay.id,       EdgeType.USES,          weight=0.85)
-g.add_edge(captaincuttle_proj.id,  benchmarks.id,  EdgeType.CO_OCCURS,     weight=0.8)
+g.add_edge(recordamur_proj.id,  mem_graph.id,   EdgeType.USES,          weight=0.95)
+g.add_edge(recordamur_proj.id,  episodic.id,    EdgeType.USES,          weight=0.9)
+g.add_edge(recordamur_proj.id,  decay.id,       EdgeType.USES,          weight=0.85)
+g.add_edge(recordamur_proj.id,  benchmarks.id,  EdgeType.CO_OCCURS,     weight=0.8)
 g.add_edge(mem_graph.id,  bl1.id,         EdgeType.SUPPORTS_FACT, weight=0.85)
 g.add_edge(decay.id,      bl2.id,         EdgeType.SUPPORTS_FACT, weight=0.8)
-g.add_edge(ev2.id,        captaincuttle_proj.id,   EdgeType.CO_OCCURS,     weight=0.8)
+g.add_edge(ev2.id,        recordamur_proj.id,   EdgeType.CO_OCCURS,     weight=0.8)
 g.add_edge(ev3.id,        benchmarks.id,  EdgeType.SUPPORTS_FACT, weight=0.9)
 g.add_edge(ev4.id,        episodic.id,    EdgeType.SUPPORTS_FACT, weight=0.9)
 g.add_edge(ev5.id,        benchmarks.id,  EdgeType.SUPPORTS_FACT, weight=0.95)
-g.add_edge(ev5.id,        captaincuttle_proj.id,   EdgeType.CO_OCCURS,     weight=0.9)
+g.add_edge(ev5.id,        recordamur_proj.id,   EdgeType.CO_OCCURS,     weight=0.9)
 g.add_edge(ev6.id,        allergyapp.id,  EdgeType.CO_OCCURS,     weight=0.9)
 g.add_edge(ss2.id,  ss1.id,  EdgeType.TEMPORALLY_AFTER, weight=0.9)
 g.add_edge(ss3.id,  ss2.id,  EdgeType.TEMPORALLY_AFTER, weight=0.9)
@@ -170,7 +170,7 @@ g.add_edge(ss1.id,  ev3.id,        EdgeType.SUPPORTS_FACT, weight=0.8)
 g.add_edge(ss2.id,  episodic.id,   EdgeType.SUPPORTS_FACT, weight=0.9)
 g.add_edge(ss2.id,  ev4.id,        EdgeType.SUPPORTS_FACT, weight=0.85)
 g.add_edge(ss3.id,  ev5.id,        EdgeType.SUPPORTS_FACT, weight=0.95)
-g.add_edge(ss3.id,  captaincuttle_proj.id,  EdgeType.MENTIONS,      weight=0.8)
+g.add_edge(ss3.id,  recordamur_proj.id,  EdgeType.MENTIONS,      weight=0.8)
 g.add_edge(ss3.id,  benchmarks.id, EdgeType.MENTIONS,      weight=0.8)
 g.add_edge(s1.id,   ss1.id,        EdgeType.SUPPORTS_FACT, weight=0.7)
 g.add_edge(s2.id,   ss2.id,        EdgeType.SUPPORTS_FACT, weight=0.7)
@@ -425,7 +425,7 @@ Provenance requires directed typed edges — not cosine similarity.""")
 # ── Summary ───────────────────────────────────────────────────────────────────
 
 print("\n" + "═" * 68)
-print("  Captain Cuttle Graph Topology — Summary")
+print("  Recordamur Graph Topology — Summary")
 print("═" * 68)
 rows = [
     ("Q1 Supersession", "SUPERSEDES edges",       "What changed and when"),
@@ -443,7 +443,7 @@ print("  They require directed, typed edges between persistent nodes.\n")
 
 # ── Open visualization ────────────────────────────────────────────────────────
 
-from captaincuttle import visualize
+from recordamur import visualize
 
 path = visualize.open_visualization(
     g,

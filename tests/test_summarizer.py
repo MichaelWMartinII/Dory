@@ -1,7 +1,7 @@
 """Tests for summary truncation handling (appended to tests/test_summarizer.py)."""
 import sys, types
 import pytest
-from captaincuttle.pipeline import summarizer as S
+from recordamur.pipeline import summarizer as S
 
 
 class _Resp:

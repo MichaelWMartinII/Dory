@@ -1,7 +1,7 @@
 """Tests for activation.py — spreading activation engine."""
 import pytest
-from captaincuttle import activation as act
-from captaincuttle.schema import NodeType, EdgeType
+from recordamur import activation as act
+from recordamur.schema import NodeType, EdgeType
 
 
 # --- find_seeds ---

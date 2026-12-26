@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-LongMemEval benchmark runner for Captain Cuttle.
+LongMemEval benchmark runner for Recordamur.
 
-Evaluates Captain Cuttle's memory retrieval on the LongMemEval dataset (ICLR 2025).
+Evaluates Recordamur's memory retrieval on the LongMemEval dataset (ICLR 2025).
 https://arxiv.org/abs/2410.10813
 
 Usage:
@@ -202,7 +202,7 @@ def _answer_openai(question: str, context: str, model: str, base_url: str, api_k
 
 def _answer_claude_code(question: str, context: str, question_type: str = "", question_date: str = "") -> str:
     """
-    Use `claude -p` with Captain Cuttle context injected as full prompt (prompt via stdin).
+    Use `claude -p` with Recordamur context injected as full prompt (prompt via stdin).
     Approach A: same context as other backends, but answered by the Claude Code CLI.
     """
     import subprocess
@@ -259,19 +259,19 @@ def _answer_claude_code_mcp(
     question_date: str = "",
 ) -> str:
     """
-    Use `claude -p --strict-mcp-config` so Claude Code queries Captain Cuttle autonomously.
+    Use `claude -p --strict-mcp-config` so Claude Code queries Recordamur autonomously.
     Approach B: the authentic test — Claude uses memory_query to retrieve its own memories.
     """
     import json
     import subprocess
     import tempfile
 
-    captaincuttle_mcp_script = str(Path(__file__).parent.parent / "captaincuttle_mcp.py")
+    recordamur_mcp_script = str(Path(__file__).parent.parent / "recordamur_mcp.py")
     mcp_config = {
         "mcpServers": {
-            "captaincuttle": {
+            "recordamur": {
                 "command": sys.executable,
-                "args": [captaincuttle_mcp_script, "--db", str(db_path)],
+                "args": [recordamur_mcp_script, "--db", str(db_path)],
             }
         }
     }
@@ -296,7 +296,7 @@ def _answer_claude_code_mcp(
 
     system_prompt = (
         f"{date_line}"
-        "You have access to a Captain Cuttle memory graph containing someone's conversation history. "
+        "You have access to a Recordamur memory graph containing someone's conversation history. "
         "Call memory_query with relevant search terms to retrieve relevant memories. "
         "Treat retrieved memories as contextual hints — reference them when genuinely "
         "relevant to the question, but use your judgment. Do not force memories into "
@@ -361,7 +361,7 @@ def run_item(
     base_url: str,
     api_key: str,
     verbose: bool = False,
-    use_captaincuttle: bool = True,
+    use_recordamur: bool = True,
     no_session_summary: bool = False,
     no_session_node: bool = False,
     answer_backend: str | None = None,
@@ -371,15 +371,15 @@ def run_item(
     Process one LongMemEval item.
 
     Two modes:
-    - use_captaincuttle=True  (default): feed sessions through Captain Cuttle Observer, query with
+    - use_recordamur=True  (default): feed sessions through Recordamur Observer, query with
                                 spreading activation, answer from retrieved context.
-    - use_captaincuttle=False (--no-captaincuttle): flatten all sessions into raw context and answer
+    - use_recordamur=False (--no-recordamur): flatten all sessions into raw context and answer
                                   directly. Useful as a baseline / cheaper run.
     """
-    from captaincuttle.graph import Graph
-    from captaincuttle.pipeline.observer import Observer
-    from captaincuttle.pipeline.summarizer import Summarizer
-    from captaincuttle import session
+    from recordamur.graph import Graph
+    from recordamur.pipeline.observer import Observer
+    from recordamur.pipeline.summarizer import Summarizer
+    from recordamur import session
 
     question_id = item.get("question_id") or item.get("id", "unknown")
     question = item.get("question", "")
@@ -409,7 +409,7 @@ def run_item(
         elif isinstance(session_data, dict):
             all_turns.append(session_data)
 
-    if use_captaincuttle:
+    if use_recordamur:
         with tempfile.TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "bench.db"
             g = Graph(path=db_path)
@@ -492,7 +492,7 @@ def run_item(
                     summ.summarize_session(session_turns, session_date=session_date)
 
             # Synthesize behavioral preferences from repeated patterns across sessions
-            from captaincuttle.pipeline.reflector import Reflector
+            from recordamur.pipeline.reflector import Reflector
             Reflector(g, db_path=db_path).run()
 
             context = session.query(question, g)
@@ -560,7 +560,7 @@ def run_item(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run Captain Cuttle against LongMemEval benchmark",
+        description="Run Recordamur against LongMemEval benchmark",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
@@ -579,7 +579,7 @@ def main() -> None:
                         choices=["ollama", "anthropic", "openai", "claude-code", "claude-code-mcp"],
                         help=(
                             "Override backend for answer generation only. "
-                            "claude-code: inject Captain Cuttle context, answer via `claude -p`. "
+                            "claude-code: inject Recordamur context, answer via `claude -p`. "
                             "claude-code-mcp: Claude Code calls memory_query autonomously. "
                             "Defaults to --backend if not set."
                         ))

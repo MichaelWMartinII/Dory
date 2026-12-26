@@ -1,4 +1,4 @@
-"""Captain Cuttle was Dory until 2.0. People who used it then must keep their memories, settings and scripts."""
+"""Recordamur was Dory until 2.0. People who used it then must keep their memories, settings and scripts."""
 
 import asyncio
 import importlib
@@ -7,17 +7,17 @@ from pathlib import Path
 
 import pytest
 
-from captaincuttle import Memory, paths
+from recordamur import Memory, paths
 
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
-    for name in ("CAPTAINCUTTLE_DB_PATH", "DORY_DB_PATH"):
+    for name in ("RECORDAMUR_DB_PATH", "DORY_DB_PATH"):
         monkeypatch.delenv(name, raising=False)
 
 
 def test_new_user_gets_the_new_folder(tmp_path):
-    assert paths.default_db(tmp_path) == tmp_path / ".captaincuttle" / "captaincuttle.db"
+    assert paths.default_db(tmp_path) == tmp_path / ".recordamur" / "recordamur.db"
 
 
 def test_old_memories_are_used_where_they_are(tmp_path):
@@ -28,27 +28,27 @@ def test_old_memories_are_used_where_they_are(tmp_path):
 
 def test_an_empty_new_folder_does_not_hide_old_memories(tmp_path):
     (tmp_path / ".dory").mkdir()
-    (tmp_path / ".captaincuttle").mkdir()
+    (tmp_path / ".recordamur").mkdir()
     assert paths.default_db(tmp_path) == tmp_path / ".dory" / "dory.db"
 
 
 def test_new_database_wins_once_it_exists(tmp_path):
     (tmp_path / ".dory").mkdir()
-    (tmp_path / ".captaincuttle").mkdir()
-    (tmp_path / ".captaincuttle" / "captaincuttle.db").touch()
-    assert paths.default_db(tmp_path) == tmp_path / ".captaincuttle" / "captaincuttle.db"
+    (tmp_path / ".recordamur").mkdir()
+    (tmp_path / ".recordamur" / "recordamur.db").touch()
+    assert paths.default_db(tmp_path) == tmp_path / ".recordamur" / "recordamur.db"
 
 
 def test_old_settings_work_and_new_ones_win(monkeypatch):
     monkeypatch.setenv("DORY_MODEL", "old")
     assert paths.env("MODEL") == "old"
-    monkeypatch.setenv("CAPTAINCUTTLE_MODEL", " ")
+    monkeypatch.setenv("RECORDAMUR_MODEL", " ")
     assert paths.env("MODEL") == "old"
-    monkeypatch.setenv("CAPTAINCUTTLE_MODEL", "new")
+    monkeypatch.setenv("RECORDAMUR_MODEL", "new")
     assert paths.env("MODEL") == "new"
 
 
-@pytest.mark.parametrize("name", ["CAPTAINCUTTLE_DB_PATH", "DORY_DB_PATH"])
+@pytest.mark.parametrize("name", ["RECORDAMUR_DB_PATH", "DORY_DB_PATH"])
 def test_python_uses_the_same_database_as_the_command_line(tmp_path, monkeypatch, name):
     monkeypatch.setenv(name, str(tmp_path / "set.db"))
     mem = Memory()
@@ -59,16 +59,16 @@ def test_python_uses_the_same_database_as_the_command_line(tmp_path, monkeypatch
 
 
 def test_exports_made_before_the_rename_still_import(tmp_path):
-    from captaincuttle.export.jsonld import JSONLDExporter
-    from captaincuttle.graph import Graph
-    from captaincuttle.schema import NodeType
+    from recordamur.export.jsonld import JSONLDExporter
+    from recordamur.graph import Graph
+    from recordamur.schema import NodeType
 
     source = Graph(path=tmp_path / "a.db")
     source.add_node(NodeType.CONCEPT, "The library opens at nine")
     doc = JSONLDExporter(source).export()
     for node in doc["nodes"]:
-        node["type"] = node["type"].replace("captaincuttle:", "dory:")
-        node["id"] = node["id"].replace("captaincuttle.memory", "dory.memory")
+        node["type"] = node["type"].replace("recordamur:", "dory:")
+        node["id"] = node["id"].replace("recordamur.memory", "dory.memory")
     target = Graph(path=tmp_path / "b.db")
     assert JSONLDExporter.import_into(target, doc)["nodes_imported"] == 1
     assert [n.id for n in target.all_nodes()] == [n.id for n in source.all_nodes()]
@@ -78,7 +78,7 @@ def test_exports_made_before_the_rename_still_import(tmp_path):
 def dory(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).parent.parent / "compat" / "dory-memory"))
     finders = list(sys.meta_path)
-    with pytest.warns(DeprecationWarning, match="Captain Cuttle"):
+    with pytest.warns(DeprecationWarning, match="Recordamur"):
         yield importlib.import_module("dory")
     sys.meta_path[:] = finders
     for name in [m for m in sys.modules if m == "dory" or m.startswith("dory.")]:
@@ -91,12 +91,12 @@ def test_old_imports_give_the_same_classes(dory):
     from dory.adapters.langgraph import DoryMemoryNode
     from dory.memory import DoryMemory as deep
     from dory.schema import NodeType
-    import captaincuttle.schema
-    from captaincuttle.adapters.langgraph import MemoryNode
+    import recordamur.schema
+    from recordamur.adapters.langgraph import MemoryNode
 
     assert DoryMemory is deep is Memory
-    assert NodeType is captaincuttle.schema.NodeType
-    assert captaincuttle.schema.__spec__.name == "captaincuttle.schema"
+    assert NodeType is recordamur.schema.NodeType
+    assert recordamur.schema.__spec__.name == "recordamur.schema"
     assert DoryMemoryNode is MemoryNode and DoryMemoryAdapter
     with pytest.raises(ImportError):
         importlib.import_module("dory.nothing_here")
@@ -112,7 +112,7 @@ def test_old_node_still_has_its_dory_property(dory, tmp_path):
 def test_old_mcp_server_keeps_its_tool_names(dory, tmp_path, monkeypatch):
     pytest.importorskip("mcp")
     monkeypatch.setenv("DORY_DB_PATH", str(tmp_path / "m.db"))
-    from captaincuttle import mcp_server
+    from recordamur import mcp_server
     from dory._commands import old_server
 
     def tools(server):

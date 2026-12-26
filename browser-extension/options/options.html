@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Captain Cuttle — Options</title>
+  <title>Recordamur — Options</title>
   <style>
     body { font-family: "STIX Two Text", Georgia, serif;
            background: #000; color: #f1f0ec; padding: 24px; max-width: 400px; }
@@ -22,19 +22,19 @@
   </style>
 </head>
 <body>
-  <h1>Captain Cuttle Settings</h1>
+  <h1>Recordamur Settings</h1>
 
   <div class="section">
     <label for="serverPort">Local server port</label>
     <input type="number" id="serverPort" value="7341" min="1024" max="65535">
-    <label for="serverKey">Access key (in ~/.captaincuttle/serve.key)</label>
+    <label for="serverKey">Access key (in ~/.recordamur/serve.key)</label>
     <input type="password" id="serverKey" autocomplete="off">
   </div>
 
   <div class="section">
     <div class="toggle-row">
       <input type="checkbox" id="extractChats">
-      <label for="extractChats">Save memories from my chats. Sends each message and reply to Anthropic, using the API key set for captaincuttle serve.</label>
+      <label for="extractChats">Save memories from my chats. Sends each message and reply to Anthropic, using the API key set for recordamur serve.</label>
     </div>
     <div class="toggle-row">
       <input type="checkbox" id="autoShow" checked>

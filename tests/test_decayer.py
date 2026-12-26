@@ -2,8 +2,8 @@
 import pytest
 from datetime import datetime, timezone, timedelta
 
-from captaincuttle.pipeline.decayer import Decayer, DecayConfig, score_node
-from captaincuttle.schema import NodeType, EdgeType, ZONE_ACTIVE, ZONE_ARCHIVED, ZONE_EXPIRED, now_iso
+from recordamur.pipeline.decayer import Decayer, DecayConfig, score_node
+from recordamur.schema import NodeType, EdgeType, ZONE_ACTIVE, ZONE_ARCHIVED, ZONE_EXPIRED, now_iso
 
 
 def _past_iso(days: float) -> str:

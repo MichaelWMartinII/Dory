@@ -1,11 +1,11 @@
 """Telling a changed value from a different fact."""
 import pytest
 
-from captaincuttle.graph import Graph
-from captaincuttle.pipeline.reflector import Reflector
-from captaincuttle.schema import NodeType, ZONE_ACTIVE, ZONE_ARCHIVED
-from captaincuttle.session import observe
-from captaincuttle.values import corrects, value_changed
+from recordamur.graph import Graph
+from recordamur.pipeline.reflector import Reflector
+from recordamur.schema import NodeType, ZONE_ACTIVE, ZONE_ARCHIVED
+from recordamur.session import observe
+from recordamur.values import corrects, value_changed
 
 
 @pytest.mark.parametrize("old, new", [

@@ -2,7 +2,7 @@
 
 ## Scope
 
-Captain Cuttle is a local-first memory library for AI agents. Security issues are most
+Recordamur is a local-first memory library for AI agents. Security issues are most
 likely to involve one of these areas:
 
 - data integrity in the SQLite backing store

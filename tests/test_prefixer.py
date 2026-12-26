@@ -1,7 +1,7 @@
 """Tests for pipeline/prefixer.py — cacheable context block builder."""
 import pytest
-from captaincuttle.pipeline.prefixer import Prefixer, PrefixResult
-from captaincuttle.schema import NodeType, EdgeType
+from recordamur.pipeline.prefixer import Prefixer, PrefixResult
+from recordamur.schema import NodeType, EdgeType
 
 
 # --- PrefixResult ---

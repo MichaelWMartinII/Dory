@@ -1,7 +1,7 @@
 """Tests for store.py — SQLite persistence layer."""
 import pytest
-from captaincuttle import store
-from captaincuttle.schema import now_iso, new_id
+from recordamur import store
+from recordamur.schema import now_iso, new_id
 
 
 # --- load / save ---

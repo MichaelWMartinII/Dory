@@ -1,7 +1,7 @@
 /**
- * Captain Cuttle — Background Service Worker
+ * Recordamur — Background Service Worker
  *
- * Handles all API calls to the local Captain Cuttle REST server.
+ * Handles all API calls to the local Recordamur REST server.
  * Content scripts send messages here; we make the fetch() calls
  * (content scripts can't hit localhost directly in some configurations).
  */
@@ -23,7 +23,7 @@ async function getServerKey() {
   });
 }
 
-async function cuttleFetch(path, options = {}) {
+async function recordamurFetch(path, options = {}) {
   const base = await getServerUrl();
   const key = await getServerKey();
   try {
@@ -48,24 +48,24 @@ async function cuttleFetch(path, options = {}) {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   switch (msg.type) {
-    case "CAPTAINCUTTLE_HEALTH":
-      cuttleFetch("/health").then(sendResponse);
+    case "RECORDAMUR_HEALTH":
+      recordamurFetch("/health").then(sendResponse);
       return true;
 
-    case "CAPTAINCUTTLE_QUERY":
-      cuttleFetch(`/query?topic=${encodeURIComponent(msg.topic)}&reference_date=${msg.referenceDate || ""}`)
+    case "RECORDAMUR_QUERY":
+      recordamurFetch(`/query?topic=${encodeURIComponent(msg.topic)}&reference_date=${msg.referenceDate || ""}`)
         .then(sendResponse);
       return true;
 
-    case "CAPTAINCUTTLE_OBSERVE":
-      cuttleFetch("/observe", {
+    case "RECORDAMUR_OBSERVE":
+      recordamurFetch("/observe", {
         method: "POST",
         body: JSON.stringify({ content: msg.content, node_type: msg.nodeType || "CONCEPT" }),
       }).then(sendResponse);
       return true;
 
-    case "CAPTAINCUTTLE_INGEST":
-      cuttleFetch("/ingest", {
+    case "RECORDAMUR_INGEST":
+      recordamurFetch("/ingest", {
         method: "POST",
         body: JSON.stringify({
           user_turn: msg.userTurn,
@@ -75,8 +75,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }).then(sendResponse);
       return true;
 
-    case "CAPTAINCUTTLE_STATS":
-      cuttleFetch("/stats").then(sendResponse);
+    case "RECORDAMUR_STATS":
+      recordamurFetch("/stats").then(sendResponse);
       return true;
 
     default:
@@ -86,10 +86,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 // Keyboard shortcut → toggle panel
 chrome.commands.onCommand.addListener((command) => {
-  if (command === "toggle-captaincuttle") {
+  if (command === "toggle-recordamur") {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (tabs[0]) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: "CAPTAINCUTTLE_TOGGLE" });
+        chrome.tabs.sendMessage(tabs[0].id, { type: "RECORDAMUR_TOGGLE" });
       }
     });
   }

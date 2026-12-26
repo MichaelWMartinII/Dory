@@ -1,9 +1,9 @@
 /*
- * The Captain Cuttle graph view. One file, no libraries, nothing loaded from the web.
+ * The Recordamur graph view. One file, no libraries, nothing loaded from the web.
  *
- *   cuttleGraph(element, { nodes, links }, { questions: [], full: false, intro: false })
+ *   recordamurGraph(element, { nodes, links }, { questions: [], full: false, intro: false })
  *
- * Used by `captaincuttle visualize` (full: the whole window) and by the home page.
+ * Used by `recordamur visualize` (full: the whole window) and by the home page.
  * Asking a question follows the same rules as session.query in Python: find the
  * facts that share words with it, then follow links outward for three steps.
  */
@@ -216,7 +216,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const showDay = t => new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const plural = (n, w) => `${n.toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`;
 
-function cuttleGraph(root, data, { questions = [], full = false, intro = false } = {}) {
+function recordamurGraph(root, data, { questions = [], full = false, intro = false } = {}) {
   if (!document.getElementById('cg-css')) document.head.append(el('style', { id: 'cg-css', textContent: CSS }));
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -269,6 +269,7 @@ function cuttleGraph(root, data, { questions = [], full = false, intro = false }
     b.append(wording(d), note ? el('small', { textContent: note }) : '');
     return el('li', {}, b);
   };
+  const by = d => d.by ? ` by ${d.by}` : '';
   const cut = t => t.length > 46 ? t.slice(0, 44).trimEnd() + '…' : t;
   function tell() {
     const say = [];
@@ -277,9 +278,9 @@ function cuttleGraph(root, data, { questions = [], full = false, intro = false }
       const newer = d.edges.find(e => e.replaces && e.b === d && born(e.a)), older = d.edges.find(e => e.replaces && e.a === d);
       say.push(el('button', { type: 'button', className: 'cg-more', textContent: found.length ? 'Back to the answer' : 'Back', onclick: () => { chosen = null; tell(); wake(); } }));
       say.push(el('h3', {}, wording(d)));
-      say.push(el('p', {}, el('small', { textContent: `${KIND[d.kind] || d.kind}. Saved ${showDay(d.from)}.${quiet(d) ? ' Gone quiet from lack of use.' : ''}` })));
-      if (newer && old(d)) say.push(el('ul', {}, entry(newer.a, `Replaced this on ${showDay(d.until)}`)));
-      if (older) say.push(el('ul', {}, entry(older.b, `The old version, true until ${showDay(older.b.until === Infinity ? d.from : older.b.until)}`)));
+      say.push(el('p', {}, el('small', { textContent: `${KIND[d.kind] || d.kind}. Saved ${showDay(d.from)}${by(d)}.${quiet(d) ? ' Gone quiet from lack of use.' : ''}` })));
+      if (newer && old(d)) say.push(el('ul', {}, entry(newer.a, `Replaced this on ${showDay(d.until)}${by(newer.a)}`)));
+      if (older) say.push(el('ul', {}, entry(older.b, `The old version, true until ${showDay(older.b.until === Infinity ? d.from : older.b.until)}${older.b.by ? `. Saved by ${older.b.by}` : ''}`)));
       const rest = near.filter(o => o !== newer?.a && o !== older?.b);
       if (rest.length) say.push(el('p', {}, el('small', { textContent: 'Linked to' })), el('ul', { style: 'margin-top:8px' }, ...rest.map(o => entry(o))));
     } else if (asked) {
@@ -288,7 +289,7 @@ function cuttleGraph(root, data, { questions = [], full = false, intro = false }
         const shown = all ? found : found.slice(0, 6);
         say.push(el('small', { textContent: 'What it finds, best first' }), el('ul', { style: 'margin-top:8px' }, ...shown.map(({ node, via }) => {
           const was = node.edges.find(e => e.replaces && e.a === node);
-          return entry(node, [via ? `Found through “${cut(via.text)}”` : 'Matches your words', was && !node.fix && `Replaced “${cut(was.b.text)}”`].filter(Boolean).join('. '));
+          return entry(node, [via ? `Found through “${cut(via.text)}”` : 'Matches your words', was && !node.fix && `Replaced “${cut(was.b.text)}”`, node.by && `${was ? 'Changed' : 'Saved'} by ${node.by}, ${showDay(node.from)}`].filter(Boolean).join('. '));
         })));
         if (found.length > shown.length) say.push(el('button', { type: 'button', className: 'cg-more', textContent: `Show ${found.length - shown.length} more, less related`, onclick: () => { all = true; tell(); wake(); } }));
       }
@@ -550,5 +551,5 @@ function cuttleGraph(root, data, { questions = [], full = false, intro = false }
 
 // In Node, for the tests: the ids a question finds, best first.
 if (typeof module === 'object') module.exports = Object.assign((data, question, now) => ask(question, load(data).nodes, d => d.zone === 'active', now).map(f => f.node.id), { correction });
-else window.cuttleGraph = cuttleGraph;
+else window.recordamurGraph = recordamurGraph;
 })();

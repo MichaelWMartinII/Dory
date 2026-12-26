@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Captain Cuttle",
+  "name": "Recordamur",
   "version": "1.4.0",
-  "description": "Persistent memory panel for browser-based AI chats. Connects to your local Captain Cuttle instance.",
+  "description": "Persistent memory panel for browser-based AI chats. Connects to your local Recordamur instance.",
   "permissions": [
     "storage",
     "activeTab"
@@ -44,12 +44,12 @@
     }
   ],
   "commands": {
-    "toggle-captaincuttle": {
+    "toggle-recordamur": {
       "suggested_key": {
         "default": "Ctrl+Shift+M",
         "mac": "Command+Shift+M"
       },
-      "description": "Toggle Captain Cuttle memory panel"
+      "description": "Toggle Recordamur memory panel"
     }
   },
   "options_ui": {
@@ -57,7 +57,7 @@
     "open_in_tab": false
   },
   "action": {
-    "default_title": "Captain Cuttle",
+    "default_title": "Recordamur",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

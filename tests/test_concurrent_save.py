@@ -1,10 +1,10 @@
 """Two programs with the same memory open, and saves that write only changes."""
 import pytest
 
-from captaincuttle import erasure, store
-from captaincuttle.graph import Graph
-from captaincuttle.pipeline.reflector import Reflector
-from captaincuttle.schema import EdgeType, NodeType, ZONE_ARCHIVED
+from recordamur import erasure, store
+from recordamur.graph import Graph
+from recordamur.pipeline.reflector import Reflector
+from recordamur.schema import EdgeType, NodeType, ZONE_ARCHIVED
 
 
 @pytest.fixture

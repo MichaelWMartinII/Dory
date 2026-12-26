@@ -5,8 +5,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from captaincuttle.graph import Graph
-from captaincuttle.schema import NodeType, EdgeType
+from recordamur.graph import Graph
+from recordamur.schema import NodeType, EdgeType
 
 
 @pytest.fixture

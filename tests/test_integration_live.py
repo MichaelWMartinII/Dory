@@ -71,8 +71,8 @@ CONVERSATION = [
 
 def test_observer_logs_all_turns(db_path):
     """Observer must log every conversation turn to the episodic store."""
-    from captaincuttle.graph import Graph
-    from captaincuttle.pipeline.observer import Observer
+    from recordamur.graph import Graph
+    from recordamur.pipeline.observer import Observer
 
     g = Graph(path=db_path)
     obs = Observer(g, db_path=db_path, model=OLLAMA_MODEL, backend="ollama", threshold=100)
@@ -86,8 +86,8 @@ def test_observer_logs_all_turns(db_path):
 
 def test_observer_runs_extraction(db_path):
     """flush() must trigger at least one LLM extraction call."""
-    from captaincuttle.graph import Graph
-    from captaincuttle.pipeline.observer import Observer
+    from recordamur.graph import Graph
+    from recordamur.pipeline.observer import Observer
 
     g = Graph(path=db_path)
     obs = Observer(g, db_path=db_path, model=OLLAMA_MODEL, backend="ollama", threshold=100)
@@ -102,8 +102,8 @@ def test_observer_runs_extraction(db_path):
 
 def test_observer_writes_nodes_to_graph(db_path):
     """After extraction, the graph should contain meaningful technology nodes."""
-    from captaincuttle.graph import Graph
-    from captaincuttle.pipeline.observer import Observer
+    from recordamur.graph import Graph
+    from recordamur.pipeline.observer import Observer
 
     g = Graph(path=db_path)
     obs = Observer(g, db_path=db_path, model=OLLAMA_MODEL, backend="ollama", threshold=100)
@@ -126,8 +126,8 @@ def test_observer_writes_nodes_to_graph(db_path):
 
 def test_observer_creates_edges(db_path):
     """Extracted nodes should be connected with typed edges."""
-    from captaincuttle.graph import Graph
-    from captaincuttle.pipeline.observer import Observer
+    from recordamur.graph import Graph
+    from recordamur.pipeline.observer import Observer
 
     g = Graph(path=db_path)
     obs = Observer(g, db_path=db_path, model=OLLAMA_MODEL, backend="ollama", threshold=100)
@@ -143,7 +143,7 @@ def test_observer_creates_edges(db_path):
 
 def test_dory_memory_full_pipeline(db_path):
     """End-to-end: Memory add_turns → flush → query returns relevant context."""
-    from captaincuttle.memory import Memory
+    from recordamur.memory import Memory
 
     mem = Memory(
         db_path=db_path,

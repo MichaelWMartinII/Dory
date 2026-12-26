@@ -1,5 +1,5 @@
 /**
- * Captain Cuttle — gemini.google.com content script
+ * Recordamur — gemini.google.com content script
  */
 (function () {
   const INPUT_SELECTOR = "rich-textarea .ql-editor";
@@ -21,8 +21,8 @@
       if (!turns.length) return;
       const last = turns[turns.length - 1];
       const text = last.innerText.trim();
-      if (text && lastUserTurn && text !== window.__captaincuttleLastResponse) {
-        window.__captaincuttleLastResponse = text;
+      if (text && lastUserTurn && text !== window.__recordamurLastResponse) {
+        window.__recordamurLastResponse = text;
         callback({ userTurn: lastUserTurn, assistantTurn: text });
       }
     }).observe(container, { childList: true, subtree: true });
@@ -35,7 +35,7 @@
     }, true);
   }
 
-  window.CaptainCuttleBase.init({
+  window.RecordamurBase.init({
     getInputText,
     onResponse: watchResponses,
     sessionId: () => SESSION_ID,

@@ -1,6 +1,6 @@
 """Tests for schema.py — Node/Edge dataclasses and helpers."""
 import pytest
-from captaincuttle.schema import (
+from recordamur.schema import (
     Node, Edge, NodeType, EdgeType,
     now_iso, new_id,
     ZONE_ACTIVE, ZONE_ARCHIVED, ZONE_EXPIRED,
