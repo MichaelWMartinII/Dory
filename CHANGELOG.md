@@ -2,18 +2,6 @@
 
 Recordamur was called Dory until version 2.0. Entries below that keep the old name.
 
-## [Unreleased]
-
-### Added
-- `recordamur backup` and `recordamur team backup` copy a memory safely while it
-  is in use, check the copy, and never replace an existing file.
-- Every push is tested on Python 3.11 to 3.13, with the oldest and newest
-  supported MCP library, and both packages are built and installed.
-
-### Changed
-- The `mcp` extra needs version 1.30 or later. Older ones no longer load with
-  current versions of their own dependencies.
-
 ## [2.0.0] — 2026-12-26
 
 ### Added
@@ -27,6 +15,10 @@ Recordamur was called Dory until version 2.0. Entries below that keep the old na
 - **Unclear corrections are pointed out.** When a new fact looks like an old one
   with a different value but may not be, both are kept and the reply names the
   old one, so the agent can settle it.
+- `recordamur backup` and `recordamur team backup` copy a memory safely while it
+  is in use, check the copy, and never replace an existing file.
+- Every push is tested on Python 3.11 to 3.13, with the oldest and newest
+  supported MCP library, and both packages are built and installed.
 
 ### Renamed
 - **Dory is now Recordamur**, Latin for "we remember". The package is `recordamur`, the
@@ -51,6 +43,8 @@ Recordamur was called Dory until version 2.0. Entries below that keep the old na
 - It is one file that works offline. It used to need D3 from the web, and showed
   a plain list without it. `--remote-assets`, `--archived` and `allow_remote_js`
   are accepted but no longer do anything.
+- The `mcp` extra needs version 1.30 or later. Older ones no longer load with
+  current versions of their own dependencies.
 
 ### Fixed
 - More corrections are recognised: "runs Postgres 15" to "runs Postgres 16", and
