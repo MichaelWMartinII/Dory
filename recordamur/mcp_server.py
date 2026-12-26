@@ -210,6 +210,9 @@ INSTRUCTIONS = (
         "call it at the start of a session and when the topic changes. "
         "memory_get(ids) opens the full text of any line. "
         "memory_observe stores one short fact per call (a sentence, not a summary). "
+        "Save as you go, without being asked: when the user mentions a decision, a preference, a change of plan, "
+        "who owns something, or the cause of a problem, save it in the same turn, even if their question is about "
+        "something else. Skip small talk, passing details and anything secret. "
         "When a stored fact is wrong or out of date, memory_update(id, corrected) replaces it. "
         "memory_consolidate at the end of a session decays stale memories and merges duplicates."
 )

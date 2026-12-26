@@ -226,11 +226,10 @@ claude mcp list   # should show recordamur ✓ Connected
 }
 ```
 
-**Codex** — add to `~/.codex/config.yaml`:
-```yaml
-mcpServers:
-  recordamur:
-    command: /full/path/to/recordamur-mcp
+**Codex** — add to `~/.codex/config.toml`:
+```toml
+[mcp_servers.recordamur]
+command = "/full/path/to/recordamur-mcp"
 ```
 
 **Cursor / Windsurf / Continue / any MCP client** — add to the tool's MCP server config (usually a JSON file):

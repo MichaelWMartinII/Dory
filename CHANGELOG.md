@@ -14,6 +14,12 @@ Recordamur was called Dory until version 2.0. Entries below that keep the old na
   person or tool it names ("AllergyFind", "SQLite"). A fact that names none is
   linked to facts sharing at least two key words, where one used to be enough
   and words like "time" or "/Users" tied unrelated facts together.
+- **Your AI saves more without being asked.** Recordamur told it when to look
+  things up but not when to save, so decisions mentioned in passing were often
+  lost. In Claude Code, on 18 messages holding something worth keeping, it saved
+  16 instead of 7. On 8 with nothing to keep, it saved nothing before or after.
+- **Codex setup.** The docs named `config.yaml`, which Codex ignores. It is
+  `~/.codex/config.toml`.
 
 ### Added
 - `recordamur relink` links current facts that are linked to nothing, by the

@@ -21,12 +21,11 @@ Or pass `--db ~/.recordamur/recordamur.db` in each tool's MCP server args. The d
 
 ## Codex
 
-Add to `~/.codex/config.yaml`:
+Add to `~/.codex/config.toml`:
 
-```yaml
-mcpServers:
-  recordamur:
-    command: /full/path/to/recordamur-mcp
+```toml
+[mcp_servers.recordamur]
+command = "/full/path/to/recordamur-mcp"
 ```
 
 ## Claude Code
